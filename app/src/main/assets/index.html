@@ -192,7 +192,7 @@ function heard(text){
 }
 
 function listen(){Android.start()}
-window.nativeHeard=text=>{if(playing)heard(text)};
+window.nativeHeard=text=>heard(text);
 window.micStatus=text=>{mic.textContent=text;mic.className=text==="Слушаю…"?"on":""};
 $("startBtn").onclick=()=>{listen();start()};
 $("nextBtn").onclick=step;
