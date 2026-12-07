@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,3 +24,9 @@ jobs:
         with:
           name: Pobedi-mikrobov
           path: Pobedi-mikrobov.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Победи микробов v1.0.${{ github.run_number }}
+          files: Pobedi-mikrobov.apk
+          make_latest: true
