@@ -1,16 +1,15 @@
 package kz.gorlo.game;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.media.AudioManager;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.speech.RecognitionListener;
-import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.view.View;
@@ -18,48 +17,42 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
-import org.json.JSONObject;
-
-import java.util.ArrayList;
 import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Микрофон слушает всё время, пока приложение на экране.
- * Android не умеет распознавать бесконечно, поэтому распознавание
- * сразу же перезапускается, а системный «пик» при перезапуске глушится.
+ * Микрофон работает непрерывно (AudioRecord) и передаёт в игру только громкость.
+ * Никакого распознавания речи — поэтому нет перезапусков и пиканья,
+ * а игра понимает даже маленького ребёнка: засчитывается громкий звонкий крик.
  */
 public class MainActivity extends Activity {
     private WebView web;
-    private SpeechRecognizer recognizer;
     private TextToSpeech tts;
-    private AudioManager audio;
+    private boolean ttsReady;
+    private volatile boolean running;
+    private Thread micThread;
     private final Handler handler = new Handler(Looper.getMainLooper());
-
-    private boolean ttsReady, resumed, listening, speaking, muted;
-    private static final int[] BEEP_STREAMS = {
-            AudioManager.STREAM_MUSIC, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM
-    };
 
     private void js(String s) {
         handler.post(() -> { if (web != null) web.evaluateJavascript(s, null); });
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     @Override
     public void onCreate(Bundle b) {
         super.onCreate(b);
-        // Экран не гаснет, пока приложение открыто (сколько угодно, не только 15 минут)
+        // Экран не гаснет всё время, пока приложение открыто
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
                         | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                         | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        audio = (AudioManager) getSystemService(AUDIO_SERVICE);
 
         web = new WebView(this);
         web.setKeepScreenOn(true);
         setContentView(web);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.getSettings().setAllowFileAccess(false);
         web.addJavascriptInterface(new Bridge(), "Android");
@@ -70,8 +63,8 @@ public class MainActivity extends Activity {
             if (ttsReady) tts.setPitch(1.3f);
         });
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-            @Override public void onStart(String id) {}
-            @Override public void onDone(String id) { handler.post(() -> { speaking = false; listen(); }); }
+            @Override public void onStart(String id) { js("window.ttsState&&ttsState(true)"); }
+            @Override public void onDone(String id) { js("window.ttsState&&ttsState(false)"); }
             @Override public void onError(String id) { onDone(id); }
         });
 
@@ -82,160 +75,75 @@ public class MainActivity extends Activity {
         return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
     }
 
-    // --- глушим «пик» только на момент перезапуска микрофона ---
-    private void mute() {
-        if (muted || audio == null) return;
-        muted = true;
-        for (int s : BEEP_STREAMS) {
-            try { audio.adjustStreamVolume(s, AudioManager.ADJUST_MUTE, 0); } catch (Exception ignored) {}
-        }
-    }
-
-    private void unmute() {
-        if (!muted || audio == null) return;
-        muted = false;
-        for (int s : BEEP_STREAMS) {
-            try { audio.adjustStreamVolume(s, AudioManager.ADJUST_UNMUTE, 0); } catch (Exception ignored) {}
-        }
-    }
-
-    private final Runnable unmuteLater = this::unmute;
-
     private class Bridge {
-        // Старые вызовы из игры: микрофон и так всегда включён
-        @JavascriptInterface public void start() { handler.post(MainActivity.this::listen); }
+        @JavascriptInterface public void start() { }
         @JavascriptInterface public void stop() { }
 
         @JavascriptInterface
         public void say(String s) {
             handler.post(() -> {
-                if (!ttsReady) return;
-                speaking = true;
-                stopRecognizer();
-                handler.removeCallbacks(unmuteLater);
-                unmute();
-                if (tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString()) == TextToSpeech.ERROR) {
-                    speaking = false;
-                    listen();
-                }
+                if (ttsReady) tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString());
             });
         }
     }
 
-    private void ensureRecognizer() {
-        if (recognizer != null) return;
-        recognizer = SpeechRecognizer.createSpeechRecognizer(this);
-        recognizer.setRecognitionListener(new RecognitionListener() {
-            @Override public void onReadyForSpeech(Bundle b) {
-                js("micStatus('Слушаю…')");
-                handler.removeCallbacks(unmuteLater);
-                handler.postDelayed(unmuteLater, 400);
-            }
-            @Override public void onBeginningOfSpeech() {}
-            @Override public void onRmsChanged(float f) {}
-            @Override public void onBufferReceived(byte[] b) {}
-            @Override public void onEndOfSpeech() {}
-            @Override public void onEvent(int i, Bundle b) {}
-            @Override public void onPartialResults(Bundle b) { send(b); }
-            @Override public void onResults(Bundle b) {
-                send(b);
-                listening = false;
-                listen(); // сразу слушаем дальше
-            }
-            @Override public void onError(int e) {
-                listening = false;
-                if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                    js("micStatus('Микрофон отключён — используйте кнопки')");
-                    return;
+    @SuppressLint("MissingPermission")
+    private void startMic() {
+        if (running || !hasMic()) return;
+        running = true;
+        micThread = new Thread(() -> {
+            final int rate = 16000;
+            final int chunk = rate / 20; // 50 мс
+            int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            AudioRecord rec;
+            try {
+                rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate,
+                        AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, chunk * 4));
+                if (rec.getState() != AudioRecord.STATE_INITIALIZED) {
+                    rec.release();
+                    rec = new AudioRecord(MediaRecorder.AudioSource.MIC, rate,
+                            AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, chunk * 4));
                 }
-                if (e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || e == SpeechRecognizer.ERROR_CLIENT) {
-                    destroyRecognizer();
-                    handler.postDelayed(MainActivity.this::listen, 300);
-                } else {
-                    listen(); // тишина/не расслышал — тут же продолжаем
-                }
+                rec.startRecording();
+            } catch (Exception e) {
+                running = false;
+                return;
             }
+            short[] buf = new short[chunk];
+            while (running) {
+                int n = rec.read(buf, 0, chunk);
+                if (n <= 0) continue;
+                double sum = 0;
+                for (int i = 0; i < n; i++) { double v = buf[i] / 32768.0; sum += v * v; }
+                double db = 10 * Math.log10(sum / n + 1e-10);
+                js("window.micLevel&&micLevel(" + String.format(Locale.US, "%.1f", db) + ")");
+            }
+            try { rec.stop(); } catch (Exception ignored) {}
+            rec.release();
         });
+        micThread.start();
     }
 
-    private void send(Bundle b) {
-        ArrayList<String> a = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        if (a != null && !a.isEmpty()) js("nativeHeard(" + JSONObject.quote(String.join(" ", a)) + ")");
-    }
-
-    private void listen() {
-        if (!resumed || speaking || listening || !hasMic()) return;
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            js("micStatus('Голос недоступен — используйте кнопки')");
-            return;
+    private void stopMic() {
+        running = false;
+        if (micThread != null) {
+            try { micThread.join(500); } catch (InterruptedException ignored) {}
+            micThread = null;
         }
-        ensureRecognizer();
-        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
-        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 30000L);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L);
-        mute();
-        handler.removeCallbacks(unmuteLater);
-        handler.postDelayed(unmuteLater, 1500); // страховка, если onReadyForSpeech не придёт
-        listening = true;
-        try {
-            recognizer.startListening(i);
-        } catch (Exception ex) {
-            listening = false;
-            destroyRecognizer();
-            handler.postDelayed(this::listen, 500);
-        }
-    }
-
-    private void stopRecognizer() {
-        if (recognizer != null && listening) {
-            try { recognizer.cancel(); } catch (Exception ignored) {}
-        }
-        listening = false;
-    }
-
-    private void destroyRecognizer() {
-        if (recognizer != null) {
-            try { recognizer.destroy(); } catch (Exception ignored) {}
-            recognizer = null;
-        }
-        listening = false;
     }
 
     @Override
     public void onRequestPermissionsResult(int r, String[] p, int[] g) {
         super.onRequestPermissionsResult(r, p, g);
-        if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) listen();
-        else js("micStatus('Микрофон отключён — используйте кнопки')");
+        if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) startMic();
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        resumed = true;
-        handler.postDelayed(this::listen, 500);
-    }
-
-    @Override
-    protected void onPause() {
-        resumed = false;
-        handler.removeCallbacksAndMessages(null);
-        destroyRecognizer();
-        unmute();
-        if (tts != null) tts.stop();
-        speaking = false;
-        super.onPause();
-    }
+    @Override protected void onResume() { super.onResume(); startMic(); }
+    @Override protected void onPause() { stopMic(); if (tts != null) tts.stop(); super.onPause(); }
 
     @Override
     protected void onDestroy() {
-        destroyRecognizer();
-        unmute();
-        handler.removeCallbacksAndMessages(null);
+        stopMic();
         if (tts != null) tts.shutdown();
         super.onDestroy();
     }

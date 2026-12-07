@@ -4,17 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Победи микробов!</title>
-
 <style>
 :root{--sky:#5ec8f2;--sky2:#2a8fd6;--ink:#17324d;--germ:#7ed957;--germ2:#3f9e2e;--sun:#ffd23f;--pink:#ff7aa2}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 50% 30%,#bdf0ff,var(--sky) 45%,var(--sky2));overflow:hidden;display:flex;flex-direction:column;align-items:center;user-select:none}
-h1{margin:14px 0 2px;font-size:clamp(22px,6vw,34px);font-weight:900;color:#fff;text-shadow:0 3px 0 #1d6fa8}
-#prompt{min-height:64px;margin:4px 12px;padding:10px 18px;background:#fff;border-radius:22px;box-shadow:0 5px 0 #1d6fa8;font-size:clamp(20px,5.5vw,30px);font-weight:700;text-align:center;max-width:560px}
+h1{margin:12px 0 2px;font-size:clamp(22px,6vw,34px);font-weight:900;color:#fff;text-shadow:0 3px 0 #1d6fa8}
+#prompt{min-height:60px;margin:4px 12px;padding:10px 18px;background:#fff;border-radius:22px;box-shadow:0 5px 0 #1d6fa8;font-size:clamp(20px,5.5vw,30px);font-weight:700;text-align:center;max-width:560px}
 #prompt b{color:var(--pink);font-size:1.25em}
-#stage{position:relative;width:min(94vw,460px,58vh);aspect-ratio:1;margin:6px 0}
-#hero{position:absolute;left:30%;top:30%;width:40%;height:40%}
+#stage{position:relative;width:min(94vw,440px,52vh);aspect-ratio:1;margin:4px 0}
+#hero{position:absolute;left:30%;top:30%;width:40%;height:40%;transition:transform .12s}
 #hero svg{width:100%;height:100%;overflow:visible}
 .germ{position:absolute;width:13%;height:13%;transform:translate(-50%,-50%);animation:wob 1.6s ease-in-out infinite}
 .germ svg{width:100%;height:100%;overflow:visible}
@@ -22,20 +21,25 @@ h1{margin:14px 0 2px;font-size:clamp(22px,6vw,34px);font-weight:900;color:#fff;t
 .germ .n{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:clamp(11px,3vw,16px);color:#fff;text-shadow:0 1px 2px #1b4d12;padding-top:28%}
 @keyframes wob{0%,100%{transform:translate(-50%,-50%) rotate(-8deg) scale(1)}50%{transform:translate(-50%,-56%) rotate(8deg) scale(1.06)}}
 @keyframes pop{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(1.7);opacity:1}100%{transform:translate(-50%,-50%) scale(0);opacity:0}}
-.boom{position:absolute;font-size:clamp(16px,5vw,26px);font-weight:900;color:var(--sun);text-shadow:0 2px 0 #c0392b;transform:translate(-50%,-50%);animation:boom .9s forwards;pointer-events:none}
+.boom{position:absolute;font-size:clamp(16px,5vw,26px);font-weight:900;color:var(--sun);text-shadow:0 2px 0 #c0392b;transform:translate(-50%,-50%);animation:boom .9s forwards;pointer-events:none;white-space:nowrap}
 @keyframes boom{to{transform:translate(-50%,-160%) scale(1.4);opacity:0}}
 .bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#bfe9ff 40%,#7fd0ff);opacity:.85;pointer-events:none;animation:rise 1.8s ease-out forwards}
 @keyframes rise{to{transform:translate(var(--dx),-170px) scale(1.3);opacity:0}}
-#bar{width:min(92vw,460px);height:26px;background:#ffffff66;border-radius:20px;overflow:hidden;border:3px solid #fff}
+#bar{width:min(92vw,440px);height:24px;background:#ffffff66;border-radius:20px;overflow:hidden;border:3px solid #fff}
 #fill{height:100%;width:0;background:linear-gradient(90deg,var(--sun),var(--pink));transition:width .5s}
-#count{color:#fff;font-weight:900;font-size:20px;margin:4px 0;text-shadow:0 2px 0 #1d6fa8}
-.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:6px 0 10px}
-button{font:inherit;font-weight:900;font-size:clamp(18px,5vw,24px);border:0;border-radius:20px;padding:14px 26px;cursor:pointer;color:#fff;background:var(--pink);box-shadow:0 5px 0 #c2456b;min-height:56px}
+#count{color:#fff;font-weight:900;font-size:20px;margin:3px 0;text-shadow:0 2px 0 #1d6fa8}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:4px 0 6px}
+button{font:inherit;font-weight:900;font-size:clamp(18px,5vw,24px);border:0;border-radius:20px;padding:12px 24px;cursor:pointer;color:#fff;background:var(--pink);box-shadow:0 5px 0 #c2456b;min-height:52px}
 button:active{transform:translateY(4px);box-shadow:0 1px 0 #c2456b}
 button.alt{background:#2ecc71;box-shadow:0 5px 0 #1e8c4c}
-#mic{font-size:14px;color:#fff;opacity:.9;min-height:20px;text-align:center;padding:0 10px}
-#mic.on::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b3b;margin-right:6px;animation:blink 1s infinite}
-@keyframes blink{50%{opacity:.2}}
+button.small{font-size:16px;padding:8px 14px;min-height:44px;background:#ffffff33;box-shadow:none}
+#meterWrap{width:min(92vw,440px);display:flex;align-items:center;gap:8px;color:#fff;font-size:13px}
+#meter{position:relative;flex:1;height:14px;background:#ffffff44;border-radius:8px;overflow:hidden}
+#lvl{position:absolute;left:0;top:0;bottom:0;width:0;background:#fff;transition:width .05s}
+#lvl.loud{background:var(--sun)}
+#thr{position:absolute;top:-2px;bottom:-2px;width:3px;background:#c0392b}
+#sensRow{width:min(92vw,440px);display:flex;align-items:center;gap:8px;color:#fff;font-size:13px;margin:4px 0 10px}
+#sens{flex:1;accent-color:var(--pink);height:30px}
 #win{position:fixed;inset:0;display:none;place-items:center;background:#0006;z-index:5}
 #win.show{display:grid}
 #win .card{background:#fff;border-radius:28px;padding:26px;text-align:center;max-width:90vw;box-shadow:0 8px 0 #c2456b;animation:pop2 .6s}
@@ -50,7 +54,7 @@ button.alt{background:#2ecc71;box-shadow:0 5px 0 #1e8c4c}
 </head>
 <body>
 <h1>Победи микробов!</h1>
-<div id="prompt">Нажми кнопку <b>«СТАРТ!»</b></div>
+<div id="prompt">Крикни громко <b>«СТАРТ!»</b></div>
 
 <div id="stage">
   <div id="hero">
@@ -61,11 +65,9 @@ button.alt{background:#2ecc71;box-shadow:0 5px 0 #1e8c4c}
       <path d="M28 80 Q40 10 100 14 Q165 12 174 82 Q150 50 100 52 Q55 50 28 80Z" fill="#6b3e26"/>
       <rect x="30" y="66" width="140" height="18" rx="9" fill="#ffd23f"/>
       <text x="100" y="80" text-anchor="middle" font-size="13" font-weight="900" fill="#c0392b" font-family="Rubik,sans-serif">ГЕРОЙ</text>
-      <g id="eyes">
-        <ellipse cx="72" cy="102" rx="11" ry="13" fill="#fff"/><ellipse cx="128" cy="102" rx="11" ry="13" fill="#fff"/>
-        <circle cx="74" cy="104" r="6" fill="#17324d"/><circle cx="130" cy="104" r="6" fill="#17324d"/>
-        <circle cx="76" cy="101" r="2" fill="#fff"/><circle cx="132" cy="101" r="2" fill="#fff"/>
-      </g>
+      <ellipse cx="72" cy="102" rx="11" ry="13" fill="#fff"/><ellipse cx="128" cy="102" rx="11" ry="13" fill="#fff"/>
+      <circle cx="74" cy="104" r="6" fill="#17324d"/><circle cx="130" cy="104" r="6" fill="#17324d"/>
+      <circle cx="76" cy="101" r="2" fill="#fff"/><circle cx="132" cy="101" r="2" fill="#fff"/>
       <circle cx="55" cy="128" r="10" fill="#ff8fa3" opacity=".6"/><circle cx="145" cy="128" r="10" fill="#ff8fa3" opacity=".6"/>
       <ellipse id="mouth" cx="100" cy="138" rx="16" ry="10" fill="#8b1e2d"/>
       <path id="smile" d="M80 132 Q100 155 120 132" stroke="#8b1e2d" stroke-width="5" fill="none" stroke-linecap="round" opacity="0"/>
@@ -75,11 +77,13 @@ button.alt{background:#2ecc71;box-shadow:0 5px 0 #1e8c4c}
 
 <div id="bar"><div id="fill"></div></div>
 <div id="count">0 / 20</div>
-<div id="mic"></div>
 <div class="btns">
   <button id="startBtn">▶ Старт</button>
   <button id="nextBtn" class="alt" style="display:none">+1</button>
+  <button id="backBtn" class="small" style="display:none">−1</button>
 </div>
+<div id="meterWrap">🎤<div id="meter"><div id="lvl"></div><div id="thr"></div></div></div>
+<div id="sensRow">Чувствительность <input id="sens" type="range" min="6" max="40" step="1" value="22"> <span id="sensV"></span></div>
 
 <div id="win"><div class="card">
   <div class="trophy">🏆</div>
@@ -91,20 +95,19 @@ button.alt{background:#2ecc71;box-shadow:0 5px 0 #1e8c4c}
 <script>
 {
 const TOTAL=20;
-const WORDS=["","один","два","три","четыре","пять","шесть","семь","восемь","девять","десять","одиннадцать","двенадцать","тринадцать","четырнадцать","пятнадцать","шестнадцать","семнадцать","восемнадцать","девятнадцать","двадцать"];
-const ALT={1:["раз","одна","первый"],2:["две","второй"],3:["третий"]};
+const WORDS=["","Один","Два","Три","Четыре","Пять","Шесть","Семь","Восемь","Девять","Десять","Одиннадцать","Двенадцать","Тринадцать","Четырнадцать","Пятнадцать","Шестнадцать","Семнадцать","Восемнадцать","Девятнадцать","Двадцать"];
 const PRAISE=["Молодец!","Супер!","Так держать!","Отлично!","Бах!","Здорово!","Ты силач!","Класс!"];
+const MIN_GAP=3500;   // минимум между засчитанными криками, мс (время на полоскание)
 const $=id=>document.getElementById(id);
-const stage=$("stage"),prompt=$("prompt"),mic=$("mic");
-let count=0,playing=false,germs=[],rec=null,speaking=false,listening=false,bubTimer=null;
+const stage=$("stage"),prompt=$("prompt");
+let count=0,playing=false,germs=[],lastCount=0,ignoreUntil=0;
 
 function germSVG(){return `<svg viewBox="0 0 60 60"><g fill="var(--germ2)">${[0,45,90,135,180,225,270,315].map(a=>`<circle cx="${30+26*Math.cos(a*Math.PI/180)}" cy="${30+26*Math.sin(a*Math.PI/180)}" r="5"/>`).join("")}</g><circle cx="30" cy="30" r="21" fill="var(--germ)" stroke="var(--germ2)" stroke-width="3"/><circle cx="23" cy="26" r="5" fill="#fff"/><circle cx="37" cy="26" r="5" fill="#fff"/><circle cx="24" cy="27" r="2.5"/><circle cx="36" cy="27" r="2.5"/><path d="M16 18 L28 22 M44 18 L32 22" stroke="#1b4d12" stroke-width="3" stroke-linecap="round"/><path d="M23 39 Q30 34 37 39" stroke="#1b4d12" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`}
 
 function buildGerms(){
   stage.querySelectorAll(".germ").forEach(g=>g.remove());germs=[];
   for(let i=0;i<TOTAL;i++){
-    const ring=i<8?0:1, k=ring?i-8:i, n=ring?12:8;
-    const r=ring?44:32, a=(k/n)*Math.PI*2+(ring?0.26:0)-Math.PI/2;
+    const ring=i<8?0:1,k=ring?i-8:i,n=ring?12:8,r=ring?44:32,a=(k/n)*Math.PI*2+(ring?0.26:0)-Math.PI/2;
     const g=document.createElement("div");g.className="germ";
     g.style.left=(50+r*Math.cos(a))+"%";g.style.top=(50+r*Math.sin(a))+"%";
     g.style.animationDelay=(Math.random()*1.5)+"s";
@@ -116,42 +119,41 @@ function buildGerms(){
 let actx=null;
 function sound(f1,f2,dur){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type="triangle";o.frequency.setValueAtTime(f1,actx.currentTime);o.frequency.exponentialRampToValueAtTime(f2,actx.currentTime+dur);g.gain.setValueAtTime(.3,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+dur);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+dur)}catch(e){}}
 
-function say(text){Android.say(text)}
+// пока телефон сам говорит — не слушаем (иначе засчитает собственный голос)
+function say(text){
+  ignoreUntil=performance.now()+400+text.length*90;
+  if(window.Android){try{Android.say(text)}catch(e){}return}
+  try{const u=new SpeechSynthesisUtterance(text);u.lang="ru-RU";u.pitch=1.3;u.onend=()=>{ignoreUntil=performance.now()+500};speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+window.ttsState=on=>{ignoreUntil=on?Infinity:performance.now()+500};
 
-function bubbles(on){
-  clearInterval(bubTimer);
-  if(!on)return;
-  bubTimer=setInterval(()=>{
-    for(let i=0;i<2;i++){
-      const b=document.createElement("div");b.className="bub";
-      const s=8+Math.random()*16;b.style.width=b.style.height=s+"px";
-      b.style.left=(47+Math.random()*6)+"%";b.style.top="66%";
-      b.style.setProperty("--dx",(Math.random()*120-60)+"px");
-      stage.appendChild(b);setTimeout(()=>b.remove(),1800);
-    }
-    if(Math.random()<.25)sound(300+Math.random()*200,150,.08);
-  },220);
+function bubble(){
+  const b=document.createElement("div");b.className="bub";
+  const s=8+Math.random()*16;b.style.width=b.style.height=s+"px";
+  b.style.left=(47+Math.random()*6)+"%";b.style.top="66%";
+  b.style.setProperty("--dx",(Math.random()*120-60)+"px");
+  stage.appendChild(b);setTimeout(()=>b.remove(),1800);
 }
 
 function setPrompt(){
-  if(!playing){prompt.innerHTML='Нажми кнопку <b>«СТАРТ!»</b>';return}
-  const next=count+1;
-  prompt.innerHTML=`Буль-буль-буль! 🫧 Потом скажи <b>«${WORDS[next].toUpperCase()}!»</b>`;
-  $("nextBtn").textContent="Я сказал «"+WORDS[next]+"»";
+  if(!playing){prompt.innerHTML='Крикни громко <b>«СТАРТ!»</b>';return}
+  const ready=performance.now()-lastCount>=MIN_GAP;
+  prompt.innerHTML=ready?`Теперь громко: <b>«${WORDS[count+1].toUpperCase()}!»</b>`:`Полощи горлышко! Буль-буль 🫧`;
+  $("nextBtn").textContent="+1";
 }
 
 function start(){
   if(playing)return;
-  playing=true;count=0;buildGerms();update();
-  $("startBtn").style.display="none";$("nextBtn").style.display="";
+  playing=true;count=0;lastCount=performance.now();buildGerms();update();
+  $("startBtn").style.display="none";$("nextBtn").style.display="";$("backBtn").style.display="";
   $("mouth").setAttribute("ry","16");$("smile").setAttribute("opacity","0");
-  sound(400,900,.3);setPrompt();bubbles(true);
-  say("Поехали! Полощи горло!");
+  sound(400,900,.3);setPrompt();
+  say("Поехали! Полощи горлышко!");
 }
 
 function step(){
   if(!playing)return;
-  count++;
+  count++;lastCount=performance.now();
   const g=germs[count-1];
   if(g){g.classList.add("pop");
     const b=document.createElement("div");b.className="boom";b.textContent=PRAISE[count%PRAISE.length];
@@ -162,12 +164,19 @@ function step(){
   say(WORDS[count]+"! "+PRAISE[count%PRAISE.length]);
 }
 
+function back(){
+  if(!playing||count<=0)return;
+  const g=germs[count-1];count--;
+  if(g){g.classList.remove("pop");g.style.animation="none";g.offsetWidth;g.style.animation=""}
+  update();setPrompt();
+}
+
 function update(){$("fill").style.width=(count/TOTAL*100)+"%";$("count").textContent=count+" / "+TOTAL}
 
 function win(){
-  playing=false;bubbles(false);Android.stop();
+  playing=false;
   $("mouth").setAttribute("ry","0");$("smile").setAttribute("opacity","1");
-  $("nextBtn").style.display="none";
+  $("nextBtn").style.display="none";$("backBtn").style.display="none";
   prompt.innerHTML="Все микробы убежали! 🎉";
   $("win").classList.add("show");
   const cols=["#ff7aa2","#ffd23f","#5ec8f2","#7ed957","#b388ff"];
@@ -176,26 +185,57 @@ function win(){
   say("Ура! Двадцать! Ты победил всех микробов! Ты настоящий герой!");
 }
 
-function again(){$("win").classList.remove("show");$("startBtn").style.display="";buildGerms();count=0;update();setPrompt();$("mouth").setAttribute("ry","10");Android.stop()}
+function again(){$("win").classList.remove("show");$("startBtn").style.display="";buildGerms();count=0;update();setPrompt();$("mouth").setAttribute("ry","10")}
 
-// ---- распознавание речи ----
-function heard(text){
-  const t=text.toLowerCase().replace(/ё/g,"е");
-  const tokens=t.split(/[^a-zа-я0-9]+/).filter(Boolean);
-  if(!playing){
-    if(tokens.some(w=>/^(старт|стар|start|поехали|начали)/.test(w)))start();
-    return;
-  }
-  const next=count+1;
-  const ok=[WORDS[next],String(next),...(ALT[next]||[])];
-  if(tokens.some(w=>ok.includes(w)))step();
+// ---- громкость микрофона ----
+// floor — фоновый шум, громкий крик = floor + чувствительность (дБ)
+let floor=-60,sens=22,loudSince=0,lastLoud=0,armed=true,lastBub=0;
+try{const v=+localStorage.getItem("sens");if(v)sens=v}catch(e){}
+$("sens").value=46-sens;
+function showSens(){$("sensV").textContent=Math.round((46-sens-6)/34*100)+"%"}
+$("sens").oninput=e=>{sens=46-(+e.target.value);showSens();try{localStorage.setItem("sens",sens)}catch(e){}};
+showSens();
+
+window.micLevel=db=>{
+  const now=performance.now();
+  if(db<floor+6)floor=floor*0.97+db*0.03; else floor+=0.02; // медленно подстраиваемся под фон
+  floor=Math.max(-90,Math.min(-25,floor));
+  const thr=floor+sens, gargle=floor+Math.max(5,sens*0.35);
+  const pct=x=>Math.max(0,Math.min(100,(x+90)/90*100));
+  const lvl=$("lvl");lvl.style.width=pct(db)+"%";$("thr").style.left=pct(thr)+"%";
+  const listening=now>ignoreUntil;
+  lvl.classList.toggle("loud",db>thr&&listening);
+  // бульканье -> пузыри и герой качается
+  if(playing&&db>gargle&&now-lastBub>120){bubble();lastBub=now;$("hero").style.transform=`scale(${1+Math.min(.12,(db-gargle)/150)})`}
+  else $("hero").style.transform="";
+  if(playing&&count<TOTAL&&now-lastCount>=MIN_GAP&&!prompt.innerHTML.includes("Теперь"))setPrompt();
+  if(!listening)return;
+  if(db>thr){
+    if(!loudSince)loudSince=now;
+    lastLoud=now;
+    if(armed&&now-loudSince>=80){ // громкий звонкий крик
+      armed=false;
+      if(!playing){if(!$("win").classList.contains("show"))start()}
+      else if(now-lastCount>=MIN_GAP)step();
+    }
+  }else if(now-lastLoud>350){loudSince=0;armed=true}
+};
+
+// В браузере (не в приложении) — слушаем через Web Audio
+if(!window.Android&&navigator.mediaDevices){
+  const go=async()=>{try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const an=actx.createAnalyser();an.fftSize=1024;actx.createMediaStreamSource(st).connect(an);
+    const buf=new Float32Array(an.fftSize);
+    setInterval(()=>{an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;micLevel(10*Math.log10(s/buf.length+1e-10))},50);
+  }catch(e){}};
+  document.addEventListener("click",go,{once:true});
 }
 
-function listen(){Android.start()}
-window.nativeHeard=text=>heard(text);
-window.micStatus=text=>{mic.textContent=text;mic.className=text==="Слушаю…"?"on":""};
-$("startBtn").onclick=()=>{listen();start()};
+$("startBtn").onclick=start;
 $("nextBtn").onclick=step;
+$("backBtn").onclick=back;
 $("againBtn").onclick=again;
 buildGerms();update();
 }
