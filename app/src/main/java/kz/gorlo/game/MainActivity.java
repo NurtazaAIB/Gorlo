@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
  public void onResults(Bundle b){if(current!=recognizer)return;ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);cancel();if(a!=null&&!a.isEmpty())js("nativeHeard("+org.json.JSONObject.quote(a.get(0))+")");handler.postDelayed(()->listen(),600);}
  }); Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ru-RU");listening=true;recognizer.startListening(i);}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)listen();else js("micStatus('Микрофон отключён — используйте кнопки')");}
- @Override protected void onPause(){super.onPause();active=false;cancel();if(tts!=null)tts.stop();speaking=false;}
+ @Override protected void onResume(){super.onResume();handler.postDelayed(()->listen(),500);}
+ @Override protected void onPause(){super.onPause();cancel();if(tts!=null)tts.stop();speaking=false;}
  @Override protected void onDestroy(){active=false;cancel();handler.removeCallbacksAndMessages(null);if(tts!=null)tts.shutdown();super.onDestroy();}
 }
