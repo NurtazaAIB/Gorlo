@@ -102,16 +102,38 @@ const $=id=>document.getElementById(id);
 const stage=$("stage"),prompt=$("prompt");
 let count=0,playing=false,germs=[],lastCount=0,ignoreUntil=0;
 
-function germSVG(){return `<svg viewBox="0 0 60 60"><g fill="var(--germ2)">${[0,45,90,135,180,225,270,315].map(a=>`<circle cx="${30+26*Math.cos(a*Math.PI/180)}" cy="${30+26*Math.sin(a*Math.PI/180)}" r="5"/>`).join("")}</g><circle cx="30" cy="30" r="21" fill="var(--germ)" stroke="var(--germ2)" stroke-width="3"/><circle cx="23" cy="26" r="5" fill="#fff"/><circle cx="37" cy="26" r="5" fill="#fff"/><circle cx="24" cy="27" r="2.5"/><circle cx="36" cy="27" r="2.5"/><path d="M16 18 L28 22 M44 18 L32 22" stroke="#1b4d12" stroke-width="3" stroke-linecap="round"/><path d="M23 39 Q30 34 37 39" stroke="#1b4d12" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`}
+// Чем дальше — тем страшнее: цвет, шипы, брови, зубы, рожки, а №20 — босс в короне
+const PAL=[["#7ed957","#3f9e2e"],["#c6e34a","#7f9a1f"],["#ffc93c","#c98a12"],["#ff9a3c","#c25e12"],["#b46cf0","#6c2fa8"],["#ff4d6d","#a3132e"]];
+function germSVG(i){
+  const t=i/(TOTAL-1),boss=i===TOTAL-1,[c1,c2]=PAL[Math.min(5,Math.floor(t*6))];
+  const n=6+Math.round(t*8),sl=4+t*4;
+  let sp="";for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=30+(22+sl)*Math.cos(a),y=30+(22+sl)*Math.sin(a),x1=30+20*Math.cos(a-.25),y1=30+20*Math.sin(a-.25),x2=30+20*Math.cos(a+.25),y2=30+20*Math.sin(a+.25);
+    sp+=t<.35?`<circle cx="${x}" cy="${y}" r="${3+t*4}"/>`:`<path d="M${x1} ${y1}L${x} ${y}L${x2} ${y2}Z"/>`}
+  const brow=2+t*7, pupil=2+t*1.2;
+  let mouth;
+  if(t<.2) mouth=`<path d="M24 39 Q30 35 36 39" stroke="#1b2a12" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  else if(t<.5) mouth=`<path d="M22 40 Q30 34 38 40Z" fill="#5a1020"/><path d="M26 38.4l1.5 2.4 1.5-2.4M31 37.6l1.5 2.4 1.5-2.4" fill="#fff"/>`;
+  else mouth=`<path d="M19 37 Q30 49 41 37Z" fill="#5a1020"/><path d="M20.5 37.6l2 3 2-2.6 2 3.2 2-3.2 2 3.2 2-3.2 2 2.6 2-3 2 .4" fill="#fff"/>`;
+  const horns=t>=.7?`<path d="M18 14 L13 2 L24 11Z M42 14 L47 2 L36 11Z" fill="${c2}" stroke="#2a1030" stroke-width="1.5"/>`:"";
+  const crown=boss?`<path d="M17 8 L20 -4 L26 4 L30 -7 L34 4 L40 -4 L43 8Z" fill="#ffd23f" stroke="#b8860b" stroke-width="1.5"/><circle cx="30" cy="1" r="2" fill="#e63946"/>`:"";
+  const spots=t>=.35?`<circle cx="20" cy="44" r="2.5" fill="${c2}" opacity=".7"/><circle cx="41" cy="45" r="2" fill="${c2}" opacity=".7"/><circle cx="44" cy="20" r="1.8" fill="${c2}" opacity=".7"/>`:"";
+  return `<svg viewBox="0 0 60 60"><g fill="${c2}">${sp}</g>${horns}<circle cx="30" cy="30" r="21" fill="${c1}" stroke="${c2}" stroke-width="3"/>${spots}
+  <circle cx="23" cy="26" r="5" fill="${t>=.85?'#fff3a0':'#fff'}"/><circle cx="37" cy="26" r="5" fill="${t>=.85?'#fff3a0':'#fff'}"/>
+  <circle cx="24" cy="27" r="${pupil}"/><circle cx="36" cy="27" r="${pupil}"/>
+  <path d="M15 ${19-brow/3} L28 ${19+brow/2} M45 ${19-brow/3} L32 ${19+brow/2}" stroke="#1b2a12" stroke-width="${2.5+t*1.5}" stroke-linecap="round"/>
+  ${mouth}${crown}</svg>`}
 
 function buildGerms(){
   stage.querySelectorAll(".germ").forEach(g=>g.remove());germs=[];
   for(let i=0;i<TOTAL;i++){
     const ring=i<8?0:1,k=ring?i-8:i,n=ring?12:8,r=ring?44:32,a=(k/n)*Math.PI*2+(ring?0.26:0)-Math.PI/2;
     const g=document.createElement("div");g.className="germ";
+    const t=i/(TOTAL-1),size=i===TOTAL-1?19:11+t*4;
+    g.style.width=g.style.height=size+"%";
     g.style.left=(50+r*Math.cos(a))+"%";g.style.top=(50+r*Math.sin(a))+"%";
     g.style.animationDelay=(Math.random()*1.5)+"s";
-    g.innerHTML=germSVG()+`<span class="n">${i+1}</span>`;
+    g.style.animationDuration=(1.6-t*.8)+"s";
+    g.innerHTML=germSVG(i)+`<span class="n">${i+1}</span>`;
     stage.appendChild(g);germs.push(g);
   }
 }
