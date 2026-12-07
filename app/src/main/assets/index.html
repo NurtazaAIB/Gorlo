@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Победи микробов!</title>
+
+<style>
+:root{--sky:#5ec8f2;--sky2:#2a8fd6;--ink:#17324d;--germ:#7ed957;--germ2:#3f9e2e;--sun:#ffd23f;--pink:#ff7aa2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 50% 30%,#bdf0ff,var(--sky) 45%,var(--sky2));overflow:hidden;display:flex;flex-direction:column;align-items:center;user-select:none}
+h1{margin:14px 0 2px;font-size:clamp(22px,6vw,34px);font-weight:900;color:#fff;text-shadow:0 3px 0 #1d6fa8}
+#prompt{min-height:64px;margin:4px 12px;padding:10px 18px;background:#fff;border-radius:22px;box-shadow:0 5px 0 #1d6fa8;font-size:clamp(20px,5.5vw,30px);font-weight:700;text-align:center;max-width:560px}
+#prompt b{color:var(--pink);font-size:1.25em}
+#stage{position:relative;width:min(94vw,460px,58vh);aspect-ratio:1;margin:6px 0}
+#hero{position:absolute;left:30%;top:30%;width:40%;height:40%}
+#hero svg{width:100%;height:100%;overflow:visible}
+.germ{position:absolute;width:13%;height:13%;transform:translate(-50%,-50%);animation:wob 1.6s ease-in-out infinite}
+.germ svg{width:100%;height:100%;overflow:visible}
+.germ.pop{animation:pop .55s forwards}
+.germ .n{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:clamp(11px,3vw,16px);color:#fff;text-shadow:0 1px 2px #1b4d12;padding-top:28%}
+@keyframes wob{0%,100%{transform:translate(-50%,-50%) rotate(-8deg) scale(1)}50%{transform:translate(-50%,-56%) rotate(8deg) scale(1.06)}}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(1.7);opacity:1}100%{transform:translate(-50%,-50%) scale(0);opacity:0}}
+.boom{position:absolute;font-size:clamp(16px,5vw,26px);font-weight:900;color:var(--sun);text-shadow:0 2px 0 #c0392b;transform:translate(-50%,-50%);animation:boom .9s forwards;pointer-events:none}
+@keyframes boom{to{transform:translate(-50%,-160%) scale(1.4);opacity:0}}
+.bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#bfe9ff 40%,#7fd0ff);opacity:.85;pointer-events:none;animation:rise 1.8s ease-out forwards}
+@keyframes rise{to{transform:translate(var(--dx),-170px) scale(1.3);opacity:0}}
+#bar{width:min(92vw,460px);height:26px;background:#ffffff66;border-radius:20px;overflow:hidden;border:3px solid #fff}
+#fill{height:100%;width:0;background:linear-gradient(90deg,var(--sun),var(--pink));transition:width .5s}
+#count{color:#fff;font-weight:900;font-size:20px;margin:4px 0;text-shadow:0 2px 0 #1d6fa8}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:6px 0 10px}
+button{font:inherit;font-weight:900;font-size:clamp(18px,5vw,24px);border:0;border-radius:20px;padding:14px 26px;cursor:pointer;color:#fff;background:var(--pink);box-shadow:0 5px 0 #c2456b;min-height:56px}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #c2456b}
+button.alt{background:#2ecc71;box-shadow:0 5px 0 #1e8c4c}
+#mic{font-size:14px;color:#fff;opacity:.9;min-height:20px;text-align:center;padding:0 10px}
+#mic.on::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b3b;margin-right:6px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#win{position:fixed;inset:0;display:none;place-items:center;background:#0006;z-index:5}
+#win.show{display:grid}
+#win .card{background:#fff;border-radius:28px;padding:26px;text-align:center;max-width:90vw;box-shadow:0 8px 0 #c2456b;animation:pop2 .6s}
+#win h2{font-size:clamp(28px,8vw,44px);margin:0 0 8px;color:var(--pink)}
+#win p{font-size:20px;margin:0 0 16px}
+.trophy{font-size:70px;line-height:1}
+@keyframes pop2{from{transform:scale(.3)}70%{transform:scale(1.1)}to{transform:scale(1)}}
+.conf{position:fixed;top:-20px;width:12px;height:18px;z-index:6;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.germ{animation:none}}
+</style>
+</head>
+<body>
+<h1>Победи микробов!</h1>
+<div id="prompt">Нажми кнопку <b>«СТАРТ!»</b></div>
+
+<div id="stage">
+  <div id="hero">
+    <svg viewBox="0 0 200 200">
+      <defs><radialGradient id="sk" cx=".4" cy=".35"><stop offset="0" stop-color="#ffe0c2"/><stop offset="1" stop-color="#f4b98a"/></radialGradient></defs>
+      <path d="M30 120 Q10 190 60 195 L140 195 Q190 190 170 120Z" fill="#e63946"/>
+      <circle cx="100" cy="95" r="78" fill="url(#sk)" stroke="#c98a5c" stroke-width="3"/>
+      <path d="M28 80 Q40 10 100 14 Q165 12 174 82 Q150 50 100 52 Q55 50 28 80Z" fill="#6b3e26"/>
+      <rect x="30" y="66" width="140" height="18" rx="9" fill="#ffd23f"/>
+      <text x="100" y="80" text-anchor="middle" font-size="13" font-weight="900" fill="#c0392b" font-family="Rubik,sans-serif">ГЕРОЙ</text>
+      <g id="eyes">
+        <ellipse cx="72" cy="102" rx="11" ry="13" fill="#fff"/><ellipse cx="128" cy="102" rx="11" ry="13" fill="#fff"/>
+        <circle cx="74" cy="104" r="6" fill="#17324d"/><circle cx="130" cy="104" r="6" fill="#17324d"/>
+        <circle cx="76" cy="101" r="2" fill="#fff"/><circle cx="132" cy="101" r="2" fill="#fff"/>
+      </g>
+      <circle cx="55" cy="128" r="10" fill="#ff8fa3" opacity=".6"/><circle cx="145" cy="128" r="10" fill="#ff8fa3" opacity=".6"/>
+      <ellipse id="mouth" cx="100" cy="138" rx="16" ry="10" fill="#8b1e2d"/>
+      <path id="smile" d="M80 132 Q100 155 120 132" stroke="#8b1e2d" stroke-width="5" fill="none" stroke-linecap="round" opacity="0"/>
+    </svg>
+  </div>
+</div>
+
+<div id="bar"><div id="fill"></div></div>
+<div id="count">0 / 20</div>
+<div id="mic"></div>
+<div class="btns">
+  <button id="startBtn">▶ Старт</button>
+  <button id="nextBtn" class="alt" style="display:none">+1</button>
+</div>
+
+<div id="win"><div class="card">
+  <div class="trophy">🏆</div>
+  <h2>Ура! Победа!</h2>
+  <p>Все 20 микробов побеждены!<br>Ты настоящий герой!</p>
+  <button id="againBtn">Ещё раз</button>
+</div></div>
+
+<script>
+{
+const TOTAL=20;
+const WORDS=["","один","два","три","четыре","пять","шесть","семь","восемь","девять","десять","одиннадцать","двенадцать","тринадцать","четырнадцать","пятнадцать","шестнадцать","семнадцать","восемнадцать","девятнадцать","двадцать"];
+const ALT={1:["раз","одна","первый"],2:["две","второй"],3:["третий"]};
+const PRAISE=["Молодец!","Супер!","Так держать!","Отлично!","Бах!","Здорово!","Ты силач!","Класс!"];
+const $=id=>document.getElementById(id);
+const stage=$("stage"),prompt=$("prompt"),mic=$("mic");
+let count=0,playing=false,germs=[],rec=null,speaking=false,listening=false,bubTimer=null;
+
+function germSVG(){return `<svg viewBox="0 0 60 60"><g fill="var(--germ2)">${[0,45,90,135,180,225,270,315].map(a=>`<circle cx="${30+26*Math.cos(a*Math.PI/180)}" cy="${30+26*Math.sin(a*Math.PI/180)}" r="5"/>`).join("")}</g><circle cx="30" cy="30" r="21" fill="var(--germ)" stroke="var(--germ2)" stroke-width="3"/><circle cx="23" cy="26" r="5" fill="#fff"/><circle cx="37" cy="26" r="5" fill="#fff"/><circle cx="24" cy="27" r="2.5"/><circle cx="36" cy="27" r="2.5"/><path d="M16 18 L28 22 M44 18 L32 22" stroke="#1b4d12" stroke-width="3" stroke-linecap="round"/><path d="M23 39 Q30 34 37 39" stroke="#1b4d12" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`}
+
+function buildGerms(){
+  stage.querySelectorAll(".germ").forEach(g=>g.remove());germs=[];
+  for(let i=0;i<TOTAL;i++){
+    const ring=i<8?0:1, k=ring?i-8:i, n=ring?12:8;
+    const r=ring?44:32, a=(k/n)*Math.PI*2+(ring?0.26:0)-Math.PI/2;
+    const g=document.createElement("div");g.className="germ";
+    g.style.left=(50+r*Math.cos(a))+"%";g.style.top=(50+r*Math.sin(a))+"%";
+    g.style.animationDelay=(Math.random()*1.5)+"s";
+    g.innerHTML=germSVG()+`<span class="n">${i+1}</span>`;
+    stage.appendChild(g);germs.push(g);
+  }
+}
+
+let actx=null;
+function sound(f1,f2,dur){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type="triangle";o.frequency.setValueAtTime(f1,actx.currentTime);o.frequency.exponentialRampToValueAtTime(f2,actx.currentTime+dur);g.gain.setValueAtTime(.3,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+dur);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+dur)}catch(e){}}
+
+function say(text){Android.say(text)}
+
+function bubbles(on){
+  clearInterval(bubTimer);
+  if(!on)return;
+  bubTimer=setInterval(()=>{
+    for(let i=0;i<2;i++){
+      const b=document.createElement("div");b.className="bub";
+      const s=8+Math.random()*16;b.style.width=b.style.height=s+"px";
+      b.style.left=(47+Math.random()*6)+"%";b.style.top="66%";
+      b.style.setProperty("--dx",(Math.random()*120-60)+"px");
+      stage.appendChild(b);setTimeout(()=>b.remove(),1800);
+    }
+    if(Math.random()<.25)sound(300+Math.random()*200,150,.08);
+  },220);
+}
+
+function setPrompt(){
+  if(!playing){prompt.innerHTML='Нажми кнопку <b>«СТАРТ!»</b>';return}
+  const next=count+1;
+  prompt.innerHTML=`Буль-буль-буль! 🫧 Потом скажи <b>«${WORDS[next].toUpperCase()}!»</b>`;
+  $("nextBtn").textContent="Я сказал «"+WORDS[next]+"»";
+}
+
+function start(){
+  if(playing)return;
+  playing=true;count=0;buildGerms();update();
+  $("startBtn").style.display="none";$("nextBtn").style.display="";
+  $("mouth").setAttribute("ry","16");$("smile").setAttribute("opacity","0");
+  sound(400,900,.3);setPrompt();bubbles(true);
+  say("Поехали! Полощи горло!");
+}
+
+function step(){
+  if(!playing)return;
+  count++;
+  const g=germs[count-1];
+  if(g){g.classList.add("pop");
+    const b=document.createElement("div");b.className="boom";b.textContent=PRAISE[count%PRAISE.length];
+    b.style.left=g.style.left;b.style.top=g.style.top;stage.appendChild(b);setTimeout(()=>b.remove(),900);}
+  sound(900,120,.25);update();
+  if(count>=TOTAL){win();return}
+  setPrompt();
+  say(WORDS[count]+"! "+PRAISE[count%PRAISE.length]);
+}
+
+function update(){$("fill").style.width=(count/TOTAL*100)+"%";$("count").textContent=count+" / "+TOTAL}
+
+function win(){
+  playing=false;bubbles(false);Android.stop();
+  $("mouth").setAttribute("ry","0");$("smile").setAttribute("opacity","1");
+  $("nextBtn").style.display="none";
+  prompt.innerHTML="Все микробы убежали! 🎉";
+  $("win").classList.add("show");
+  const cols=["#ff7aa2","#ffd23f","#5ec8f2","#7ed957","#b388ff"];
+  for(let i=0;i<120;i++){const c=document.createElement("div");c.className="conf";c.style.left=Math.random()*100+"vw";c.style.background=cols[i%5];c.style.animationDuration=(2+Math.random()*2.5)+"s";c.style.animationDelay=Math.random()+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),5000)}
+  [523,659,784,1046].forEach((f,i)=>setTimeout(()=>sound(f,f,.3),i*180));
+  say("Ура! Двадцать! Ты победил всех микробов! Ты настоящий герой!");
+}
+
+function again(){$("win").classList.remove("show");$("startBtn").style.display="";buildGerms();count=0;update();setPrompt();$("mouth").setAttribute("ry","10");Android.stop()}
+
+// ---- распознавание речи ----
+function heard(text){
+  const t=text.toLowerCase().replace(/ё/g,"е");
+  const tokens=t.split(/[^a-zа-я0-9]+/).filter(Boolean);
+  if(!playing){
+    if(tokens.some(w=>/^(старт|стар|start|поехали|начали)/.test(w)))start();
+    return;
+  }
+  const next=count+1;
+  const ok=[WORDS[next],String(next),...(ALT[next]||[])];
+  if(tokens.some(w=>ok.includes(w)))step();
+}
+
+function listen(){Android.start()}
+window.nativeHeard=text=>{if(playing)heard(text)};
+window.micStatus=text=>{mic.textContent=text;mic.className=text==="Слушаю…"?"on":""};
+$("startBtn").onclick=()=>{listen();start()};
+$("nextBtn").onclick=step;
+$("againBtn").onclick=again;
+buildGerms();update();
+}
+</script>
+</body>
+</html>
