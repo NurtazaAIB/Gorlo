@@ -49,11 +49,25 @@ button.small{font-size:16px;padding:8px 14px;min-height:44px;background:#ffffff3
 @keyframes pop2{from{transform:scale(.3)}70%{transform:scale(1.1)}to{transform:scale(1)}}
 .conf{position:fixed;top:-20px;width:12px;height:18px;z-index:6;animation:fall linear forwards;pointer-events:none}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.mode{display:none;flex-direction:column;align-items:center;width:100%;height:100%}
+.mode.on{display:flex}
+.home{position:absolute;left:8px;top:8px;z-index:4;color:#fff;font-size:15px;padding:6px 10px;min-height:40px}
+.mode>h1{padding:0 100px;font-size:clamp(18px,5vw,30px);margin-top:14px;white-space:nowrap}
+#mode1{position:relative}
+.pbar{width:min(92vw,440px);height:24px;background:#ffffff66;border-radius:20px;overflow:hidden;border:3px solid #fff;flex:none}
+.pfill{height:100%;width:0;background:linear-gradient(90deg,var(--sun),var(--pink));transition:width .5s}
+.pcount{color:#fff;font-weight:900;font-size:20px;margin:3px 0;text-shadow:0 2px 0 #1d6fa8}
+.cuebox{padding:10px 18px;background:#fff;border-radius:22px;box-shadow:0 5px 0 #1d6fa8;font-size:clamp(20px,5.5vw,30px);font-weight:700;text-align:center}
+.cuebox b{color:var(--pink);font-size:1.2em}
+#start2{white-space:nowrap;position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:3;font-size:30px;padding:16px 40px}
+#start2:active{transform:translate(-50%,4px)}
 @media (prefers-reduced-motion:reduce){.germ{animation:none}}
 </style>
 </head>
 <body>
-<h1>Победи микробов!</h1>
+<div id="mode1" class="mode">
+<button class="small home" data-home>🏠 Меню</button>
+<h1>Крик-атака!</h1>
 <div id="prompt">Крикни громко <b>«СТАРТ!»</b></div>
 
 <div id="stage">
@@ -84,12 +98,93 @@ button.small{font-size:16px;padding:8px 14px;min-height:44px;background:#ffffff3
 </div>
 <div id="meterWrap">🎤<div id="meter"><div id="lvl"></div><div id="thr"></div></div></div>
 <div id="sensRow">Чувствительность <input id="sens" type="range" min="6" max="40" step="1" value="22"> <span id="sensV"></span></div>
+</div>
+
+<!-- ===== Игра 2: Поймай микроба-цифру ===== -->
+<style>
+#mode2{position:relative}
+#field{position:relative;flex:1;width:100%;overflow:hidden;touch-action:manipulation}
+#cue{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;width:max-content;max-width:92vw}
+#scene{position:absolute;left:50%;top:52%;width:min(96vw,460px,62vh);aspect-ratio:1;transform:translate(-50%,-50%);transition:opacity .4s}
+#scene.hide{opacity:0;pointer-events:none}
+#scene svg{width:100%;height:100%;overflow:visible}
+#head2{transform-origin:200px 250px;transition:transform .8s cubic-bezier(.4,1.4,.5,1)}
+#scene.drink #glass{transform:translate(-95px,-40px) rotate(-55deg)}
+#glass{transform-origin:300px 300px;transition:transform 1.2s ease-in-out}
+#water{transition:height 1.6s .9s,y 1.6s .9s}
+#scene.drink #water{height:0;y:338px}
+#scene.gargle #head2{transform:rotate(-18deg)}
+#scene.gargle #glass,#scene.spit #glass{transform:translate(40px,0)}
+#scene.spit #head2{transform:rotate(22deg) translate(-10px,10px)}
+#spitArc{stroke-dasharray:260;stroke-dashoffset:260;opacity:0}
+#scene.spit #spitArc{animation:spit 1.1s .4s ease-out forwards}
+@keyframes spit{0%{opacity:1;stroke-dashoffset:260}70%{opacity:1;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:-260}}
+#cnt{font-weight:900;font-size:110px;fill:#fff;stroke:#1d6fa8;stroke-width:8;paint-order:stroke;opacity:0}
+#scene.gargle #cnt{opacity:1}
+.drop{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#bfe9ff 40%,#7fd0ff);pointer-events:none;animation:rise 1.6s ease-out forwards}
+#numGerm{position:absolute;left:0;top:0;cursor:pointer;will-change:transform;z-index:2;filter:drop-shadow(0 6px 4px #0003)}
+#numGerm svg{display:block;width:100%;height:100%;overflow:visible;animation:wig .5s ease-in-out infinite alternate}
+@keyframes wig{from{transform:rotate(-6deg) scaleY(1)}to{transform:rotate(6deg) scaleY(1.06)}}
+#numGerm.dead svg{animation:pop .5s forwards}
+.miss{position:absolute;width:60px;height:60px;margin:-30px 0 0 -30px;border:4px solid #fff;border-radius:50%;pointer-events:none;animation:miss .5s forwards}
+@keyframes miss{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+#skip{position:absolute;right:10px;bottom:10px;z-index:3}
+</style>
+<div id="mode2" class="mode">
+  <button class="small home" data-home>🏠 Меню</button>
+  <h1>Поймай микроба!</h1>
+  <div id="bar2" class="pbar"><div class="pfill" id="fill2"></div></div>
+  <div class="pcount" id="count2">0 / 20</div>
+  <div id="field">
+    <div id="cue" class="cuebox">Нажми <b>«СТАРТ»</b></div>
+    <div id="scene">
+      <svg viewBox="0 0 400 400">
+        <!-- раковина -->
+        <ellipse cx="80" cy="360" rx="70" ry="18" fill="#dfe8ee" stroke="#9fb3c2" stroke-width="4"/>
+        <path d="M14 358 Q80 410 146 358" fill="#c9d6df" stroke="#9fb3c2" stroke-width="4"/>
+        <path id="spitArc" d="M160 255 Q110 250 85 350" stroke="#7fd0ff" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M110 300 Q90 390 140 398 L260 398 Q310 390 290 300Z" fill="#e63946"/>
+        <g id="head2">
+          <circle cx="200" cy="200" r="100" fill="#ffd9b8" stroke="#c98a5c" stroke-width="4"/>
+          <path d="M104 180 Q115 92 200 96 Q288 92 297 182 Q265 140 200 142 Q140 140 104 180Z" fill="#6b3e26"/>
+          <ellipse cx="165" cy="200" rx="13" ry="15" fill="#fff"/><ellipse cx="235" cy="200" rx="13" ry="15" fill="#fff"/>
+          <circle cx="167" cy="203" r="7" fill="#17324d"/><circle cx="237" cy="203" r="7" fill="#17324d"/>
+          <circle cx="140" cy="232" r="12" fill="#ff8fa3" opacity=".6"/><circle cx="260" cy="232" r="12" fill="#ff8fa3" opacity=".6"/>
+          <ellipse id="mouth2" cx="200" cy="250" rx="22" ry="12" fill="#8b1e2d"/>
+        </g>
+        <!-- стакан -->
+        <g id="glass">
+          <rect id="water" x="282" y="276" width="56" height="62" rx="4" fill="#7fd0ff"/>
+          <path d="M276 236 L344 236 L338 342 Q310 350 282 342Z" fill="#ffffff55" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+        </g>
+        <text id="cnt" x="200" y="80" text-anchor="middle">5</text>
+      </svg>
+    </div>
+    <div id="numGerm" style="display:none"></div>
+    <button id="start2">▶ Старт</button>
+    <button id="skip" class="small" style="display:none">Пропустить ⏭</button>
+  </div>
+</div>
+
+<!-- ===== Меню ===== -->
+<style>
+#menu{display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;width:100%;height:100%;padding:20px}
+#menu.on{display:flex}
+.gcard{width:min(92vw,420px);display:flex;align-items:center;gap:16px;text-align:left;padding:18px 20px;border-radius:26px;background:#fff;color:var(--ink);box-shadow:0 6px 0 #1d6fa8;font-size:22px}
+.gcard small{display:block;font-weight:500;font-size:15px;color:#4a6378;margin-top:4px}
+.gcard .ic{font-size:52px;line-height:1}
+</style>
+<div id="menu" class="on">
+  <h1 style="font-size:clamp(28px,8vw,44px)">Победи микробов!</h1>
+  <button class="gcard" data-mode="1"><span class="ic">📣</span><span>Крик-атака<small>Полощи горло и громко кричи — микробы лопаются</small></span></button>
+  <button class="gcard" data-mode="2"><span class="ic">👆</span><span>Поймай микроба<small>Полощем вместе с героем, потом ловим микроба-цифру пальцем</small></span></button>
+</div>
 
 <div id="win"><div class="card">
   <div class="trophy">🏆</div>
   <h2>Ура! Победа!</h2>
   <p>Все 20 микробов побеждены!<br>Ты настоящий герой!</p>
-  <button id="againBtn">Ещё раз</button>
+  <button id="againBtn">Ещё раз</button> <button id="menuBtn" class="alt">Меню</button>
 </div></div>
 
 <script>
@@ -100,7 +195,7 @@ const PRAISE=["Молодец!","Супер!","Так держать!","Отли
 const MIN_GAP=3500;   // минимум между засчитанными криками, мс (время на полоскание)
 const $=id=>document.getElementById(id);
 const stage=$("stage"),prompt=$("prompt");
-let count=0,playing=false,germs=[],lastCount=0,ignoreUntil=0;
+let mode=0,count=0,playing=false,germs=[],lastCount=0,ignoreUntil=0;
 
 // Чем дальше — тем страшнее: цвет, шипы, брови, зубы, рожки, а №20 — босс в короне
 const PAL=[["#7ed957","#3f9e2e"],["#c6e34a","#7f9a1f"],["#ffc93c","#c98a12"],["#ff9a3c","#c25e12"],["#b46cf0","#6c2fa8"],["#ff4d6d","#a3132e"]];
@@ -219,6 +314,7 @@ $("sens").oninput=e=>{sens=46-(+e.target.value);showSens();try{localStorage.setI
 showSens();
 
 window.micLevel=db=>{
+  if(mode!==1)return;
   const now=performance.now();
   if(db<floor+6)floor=floor*0.97+db*0.03; else floor+=0.02; // медленно подстраиваемся под фон
   floor=Math.max(-90,Math.min(-25,floor));
@@ -258,8 +354,154 @@ if(!window.Android&&navigator.mediaDevices){
 $("startBtn").onclick=start;
 $("nextBtn").onclick=step;
 $("backBtn").onclick=back;
-$("againBtn").onclick=again;
+$("againBtn").onclick=()=>{if(mode===1)again();else{$("win").classList.remove("show");start2()}};
+$("menuBtn").onclick=()=>{$("win").classList.remove("show");showMenu()};
 buildGerms();update();
+
+// ===================== МЕНЮ =====================
+function showMenu(){
+  mode=0;playing=false;stop2();
+  try{speechSynthesis.cancel()}catch(e){}
+  document.querySelectorAll(".mode").forEach(m=>m.classList.remove("on"));
+  $("menu").classList.add("on");
+}
+function openMode(n){
+  mode=n;$("menu").classList.remove("on");$("mode"+n).classList.add("on");
+  if(n===1){playing=false;again();$("nextBtn").style.display="none";$("backBtn").style.display="none"}
+  else reset2();
+}
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>openMode(+b.dataset.mode));
+document.querySelectorAll("[data-home]").forEach(b=>b.onclick=showMenu);
+
+// ===================== ИГРА 2: ПОЙМАЙ МИКРОБА-ЦИФРУ =====================
+const scene=$("scene"),field=$("field"),ng=$("numGerm"),cue=$("cue");
+let c2=0,timers=[],raf=0,alive=false,gx=0,gy=0,vx=0,vy=0,gw=0,gh=0,lastT=0;
+const later=(f,ms)=>{timers.push(setTimeout(f,ms))};
+function stop2(){timers.forEach(id=>{clearTimeout(id);clearInterval(id)});timers=[];cancelAnimationFrame(raf);alive=false}
+function upd2(){$("fill2").style.width=(c2/TOTAL*100)+"%";$("count2").textContent=c2+" / "+TOTAL}
+function reset2(){
+  stop2();c2=0;upd2();ng.style.display="none";ng.classList.remove("dead");
+  scene.className="";$("cnt").textContent="";
+  $("start2").style.display="";$("skip").style.display="none";
+  cue.innerHTML='Нажми <b>«СТАРТ»</b>';
+}
+function start2(){reset2();$("start2").style.display="none";sound(400,900,.3);round()}
+
+// 1) пьём воду
+function round(){
+  ng.style.display="none";scene.className="";$("cnt").textContent="";
+  $("skip").style.display="";
+  cue.innerHTML="Набери водичку в рот 🥛";
+  say(c2===0?"Поехали! Набери водичку в рот!":"Ещё глоточек водички!");
+  later(()=>{scene.className="drink"},300);
+  later(gargle,2800);
+}
+// 2) полощем (5 секунд, обратный отсчёт)
+function gargle(){
+  scene.className="gargle";
+  cue.innerHTML="Полощи горлышко! <b>Буль-буль!</b>";
+  say("Полощи горлышко!");
+  let n=5;$("cnt").textContent=n;
+  const bub=setInterval(drop,150);timers.push(bub);
+  for(let k=1;k<=5;k++)later(()=>{n--;$("cnt").textContent=n||"";sound(300+Math.random()*200,150,.08)},k*1000);
+  later(()=>{clearInterval(bub);spit()},5000);
+}
+function drop(){
+  const r=scene.getBoundingClientRect(),f=field.getBoundingClientRect();
+  const d=document.createElement("div");d.className="drop";
+  const s=8+Math.random()*18;d.style.width=d.style.height=s+"px";
+  d.style.left=(r.left-f.left+r.width*(.47+Math.random()*.06))+"px";
+  d.style.top=(r.top-f.top+r.height*.58)+"px";
+  d.style.setProperty("--dx",(Math.random()*140-70)+"px");
+  field.appendChild(d);setTimeout(()=>d.remove(),1600);
+}
+// 3) выплёвываем
+function spit(){
+  scene.className="spit";$("cnt").textContent="";
+  cue.innerHTML="Выплюни! <b>Тьфу!</b> 💦";
+  say("Выплюнь!");sound(700,200,.4);
+  later(spawn,1900);
+}
+
+// 4) появляется микроб-цифра — его надо поймать пальцем
+function numGermSVG(n){
+  const t=(n-1)/(TOTAL-1),boss=n===TOTAL,[c1,c2c]=PAL[Math.min(5,Math.floor(t*6))];
+  const txt=String(n),w=txt.length*64+34,cx=w/2;
+  let top="";
+  if(t<.35){for(let j=0;j<4;j++){const x=22+(w-44)*j/3,ex=x+(j-1.5)*5;top+=`<line x1="${x}" y1="26" x2="${ex}" y2="6" stroke="${c2c}" stroke-width="3"/><circle cx="${ex}" cy="5" r="4.5" fill="${c2c}"/>`}}
+  else{const k=4+Math.round(t*6);for(let j=0;j<k;j++){const x=14+(w-28)*j/(k-1);top+=`<path d="M${x-7} 26 L${x} ${10-t*10} L${x+7} 26Z" fill="${c2c}"/>`}}
+  const horns=t>=.7?`<path d="M${cx-30} 24 L${cx-40} -6 L${cx-18} 18Z M${cx+30} 24 L${cx+40} -6 L${cx+18} 18Z" fill="${c2c}" stroke="#2a1030" stroke-width="2"/>`:"";
+  const crown=boss?`<path d="M${cx-26} 8 L${cx-22} -14 L${cx-10} -2 L${cx} -18 L${cx+10} -2 L${cx+22} -14 L${cx+26} 8Z" fill="#ffd23f" stroke="#b8860b" stroke-width="2"/>`:"";
+  const brow=t*10,eye=t>=.85?"#fff3a0":"#fff",pr=4+t*1.5;
+  let mouth;
+  if(t<.2)mouth=`<path d="M${cx-10} 84 Q${cx} 77 ${cx+10} 84" stroke="#1b2a12" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  else if(t<.5)mouth=`<path d="M${cx-14} 86 Q${cx} 74 ${cx+14} 86Z" fill="#5a1020" stroke="#1b2a12" stroke-width="2"/><path d="M${cx-7} 83l2.5 4 2.5-4M${cx+2} 82l2.5 4 2.5-4" fill="#fff"/>`;
+  else mouth=`<path d="M${cx-20} 80 Q${cx} 100 ${cx+20} 80Z" fill="#5a1020" stroke="#1b2a12" stroke-width="2"/><path d="M${cx-18} 81l3.5 5 3.5-4.5 3.5 5.5 3.5-5.5 3.5 5.5 3.5-5.5 3.5 5.5 3.5-4.5 3.5 4.5" fill="#fff"/>`;
+  return `<svg viewBox="0 -24 ${w} 160">
+  ${horns}${top}${crown}
+  <ellipse cx="${cx-20}" cy="126" rx="13" ry="6" fill="${c2c}"/><ellipse cx="${cx+20}" cy="126" rx="13" ry="6" fill="${c2c}"/>
+  <text x="${cx}" y="120" text-anchor="middle" font-size="128" font-weight="900" font-family="Arial Black,Rubik,system-ui,sans-serif" fill="${c1}" stroke="${c2c}" stroke-width="8" paint-order="stroke" stroke-linejoin="round">${txt}</text>
+  <circle cx="${cx-14}" cy="56" r="10" fill="${eye}" stroke="#1b2a12" stroke-width="2"/><circle cx="${cx+14}" cy="56" r="10" fill="${eye}" stroke="#1b2a12" stroke-width="2"/>
+  <circle cx="${cx-13}" cy="58" r="${pr}" fill="#111"/><circle cx="${cx+13}" cy="58" r="${pr}" fill="#111"/>
+  <path d="M${cx-28} ${40-brow/3} L${cx-6} ${42+brow/2} M${cx+28} ${40-brow/3} L${cx+6} ${42+brow/2}" stroke="#1b2a12" stroke-width="${4+t*2}" stroke-linecap="round"/>
+  ${mouth}</svg>`;
+}
+
+function spawn(){
+  $("skip").style.display="none";scene.className="hide";
+  const n=c2+1,t=(n-1)/(TOTAL-1),txt=String(n);
+  const f=field.getBoundingClientRect();
+  gh=Math.min(f.height*.32,170)*(n===TOTAL?1.25:1);
+  gw=gh*(txt.length*64+34)/160;
+  ng.innerHTML=numGermSVG(n);ng.style.width=gw+"px";ng.style.height=gh+"px";
+  ng.classList.remove("dead");ng.style.display="";
+  gx=Math.random()*Math.max(1,f.width-gw);gy=70+Math.random()*Math.max(1,f.height-gh-80);
+  const sp=55+t*150,a=Math.random()*Math.PI*2;vx=Math.cos(a)*sp;vy=Math.sin(a)*sp;
+  cue.innerHTML=`Лови микроба <b>${n}</b>! Нажми на него!`;
+  say("Микроб "+WORDS[n].toLowerCase()+"! Лови его!");
+  alive=true;lastT=performance.now();raf=requestAnimationFrame(move);
+}
+function move(ts){
+  if(!alive)return;
+  const dt=Math.min(.05,(ts-lastT)/1000);lastT=ts;
+  const f=field.getBoundingClientRect(),W=f.width-gw,H=f.height-gh;
+  if(Math.random()<dt*.7){const sp=Math.hypot(vx,vy),a=Math.atan2(vy,vx)+(Math.random()-.5)*2;vx=Math.cos(a)*sp;vy=Math.sin(a)*sp}
+  gx+=vx*dt;gy+=vy*dt;
+  if(gx<0){gx=0;vx=Math.abs(vx)}if(gx>W){gx=W;vx=-Math.abs(vx)}
+  if(gy<60){gy=60;vy=Math.abs(vy)}if(gy>H){gy=H;vy=-Math.abs(vy)}
+  ng.style.transform=`translate(${gx}px,${gy}px)`;
+  raf=requestAnimationFrame(move);
+}
+ng.addEventListener("pointerdown",e=>{e.stopPropagation();if(alive)kill()});
+field.addEventListener("pointerdown",e=>{
+  if(!alive)return;
+  const f=field.getBoundingClientRect(),m=document.createElement("div");m.className="miss";
+  m.style.left=(e.clientX-f.left)+"px";m.style.top=(e.clientY-f.top)+"px";
+  field.appendChild(m);setTimeout(()=>m.remove(),500);
+});
+function kill(){
+  alive=false;cancelAnimationFrame(raf);ng.classList.add("dead");
+  const b=document.createElement("div");b.className="boom";b.textContent="Бах! "+PRAISE[(c2+1)%PRAISE.length];
+  b.style.left=(gx+gw/2)+"px";b.style.top=(gy+gh/2)+"px";field.appendChild(b);setTimeout(()=>b.remove(),900);
+  sound(900,120,.25);
+  c2++;upd2();
+  if(c2>=TOTAL){later(win2,900);return}
+  cue.innerHTML=`Попал! <b>${c2}</b> 🎯`;
+  say(WORDS[c2]+"! Попал! "+PRAISE[c2%PRAISE.length]);
+  later(round,2200);
+}
+function win2(){
+  ng.style.display="none";$("skip").style.display="none";
+  cue.innerHTML="Все микробы пойманы! 🎉";
+  $("win").classList.add("show");
+  const cols=["#ff7aa2","#ffd23f","#5ec8f2","#7ed957","#b388ff"];
+  for(let i=0;i<120;i++){const c=document.createElement("div");c.className="conf";c.style.left=Math.random()*100+"vw";c.style.background=cols[i%5];c.style.animationDuration=(2+Math.random()*2.5)+"s";c.style.animationDelay=Math.random()+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),5000)}
+  [523,659,784,1046].forEach((f,i)=>setTimeout(()=>sound(f,f,.3),i*180));
+  say("Ура! Двадцать! Ты поймал всех микробов! Ты настоящий герой!");
+}
+$("start2").onclick=start2;
+$("skip").onclick=()=>{stop2();spawn()};
+
 }
 </script>
 </body>
