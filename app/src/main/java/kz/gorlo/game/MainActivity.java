@@ -10,7 +10,7 @@ import java.util.*;
 public class MainActivity extends Activity {
  WebView web; SpeechRecognizer recognizer; TextToSpeech tts; boolean ready, active, listening, speaking; Handler handler=new Handler(Looper.getMainLooper());
  void js(String s){web.evaluateJavascript(s,null);}
- @Override public void onCreate(Bundle b){super.onCreate(b); getWindow().getDecorView().setSystemUiVisibility(5894); web=new WebView(this); setContentView(web); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setAllowFileAccess(false); web.addJavascriptInterface(new Bridge(),"Android"); web.loadUrl("file:///android_asset/index.html");
+ @Override public void onCreate(Bundle b){super.onCreate(b); getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); getWindow().getDecorView().setSystemUiVisibility(5894); web=new WebView(this); setContentView(web); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setAllowFileAccess(false); web.addJavascriptInterface(new Bridge(),"Android"); web.loadUrl("file:///android_asset/index.html");
  tts=new TextToSpeech(this,status->{ready=status==TextToSpeech.SUCCESS && tts.setLanguage(new Locale("ru","RU"))>=0;});
  tts.setOnUtteranceProgressListener(new UtteranceProgressListener(){public void onStart(String id){} public void onDone(String id){runOnUiThread(()->{speaking=false;listen();});} public void onError(String id){onDone(id);}});
  }
