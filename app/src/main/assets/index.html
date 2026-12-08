@@ -17,7 +17,12 @@ h1{margin:12px 0 2px;font-size:clamp(22px,6vw,34px);font-weight:900;color:#fff;t
 #hero svg{width:100%;height:100%;overflow:visible}
 .germ{position:absolute;width:13%;height:13%;transform:translate(-50%,-50%);animation:wob 1.6s ease-in-out infinite}
 .germ svg{width:100%;height:100%;overflow:visible}
-.germ.pop{animation:pop .55s forwards}
+.germ.pop{animation:pop .55s 0s forwards!important}
+.germ{transition:filter .6s,opacity .6s}
+.germ svg{transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.germ.fog{filter:brightness(0) blur(3px);opacity:.22}
+.germ.cur{z-index:2}
+.germ.cur svg{transform:scale(1.55)}
 .germ .n{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:clamp(11px,3vw,16px);color:#fff;text-shadow:0 1px 2px #1b4d12;padding-top:28%}
 @keyframes wob{0%,100%{transform:translate(-50%,-50%) rotate(-8deg) scale(1)}50%{transform:translate(-50%,-56%) rotate(8deg) scale(1.06)}}
 @keyframes pop{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(1.7);opacity:1}100%{transform:translate(-50%,-50%) scale(0);opacity:0}}
@@ -177,8 +182,21 @@ button.small{font-size:16px;padding:8px 14px;min-height:44px;background:#ffffff3
 <div id="menu" class="on">
   <h1 style="font-size:clamp(28px,8vw,44px)">Победи микробов!</h1>
   <button class="gcard" data-mode="1"><span class="ic">📣</span><span>Крик-атака<small>Полощи горло и громко кричи — микробы лопаются</small></span></button>
-  <button class="gcard" data-mode="2"><span class="ic">👆</span><span>Поймай микроба<small>Полощем вместе с героем, потом ловим микроба-цифру пальцем</small></span></button>
+  <button class="gcard" data-mode="2"><span class="ic">👆</span><span>Поймай микроба<small>Полощем вместе с героем, потом ловим монстра пальцем</small></span></button>
+  <button class="gcard" id="galBtn"><span class="ic" id="galIc"></span><span>Монстры: <span id="galName"></span><small>10 видов по 10 монстров — выбери, с кем сражаться</small></span></button>
 </div>
+
+<style>
+#gal{position:fixed;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;background:linear-gradient(#bdf0ff,#5ec8f2);overflow-y:auto;padding:12px 8px 30px}
+#gal.on{display:flex}
+#gal h2{margin:6px 0 4px;color:#fff;text-shadow:0 3px 0 #1d6fa8;font-size:28px}
+.krow{width:min(96vw,560px);margin:6px 0;padding:8px 10px;border-radius:20px;background:#ffffffcc;box-shadow:0 4px 0 #1d6fa8;text-align:left;color:var(--ink);font-size:18px;min-height:0}
+.krow.sel{outline:4px solid var(--pink)}
+.krow .ms{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;margin-top:4px}
+.krow .ms svg{width:100%;height:auto;aspect-ratio:100/106;display:block}
+.krow{display:block;flex:none}
+</style>
+<div id="gal"><h2>Монстры</h2><button id="galRand" class="krow">🎲 Каждый раз разные</button><div id="galList" style="display:contents"></div><button id="galClose" class="alt" style="margin-top:10px">Готово</button></div>
 
 <div id="win"><div class="card">
   <div class="trophy">🏆</div>
@@ -197,26 +215,85 @@ const $=id=>document.getElementById(id);
 const stage=$("stage"),prompt=$("prompt");
 let mode=0,count=0,playing=false,germs=[],lastCount=0,ignoreUntil=0;
 
-// Чем дальше — тем страшнее: цвет, шипы, брови, зубы, рожки, а №20 — босс в короне
-const PAL=[["#7ed957","#3f9e2e"],["#c6e34a","#7f9a1f"],["#ffc93c","#c98a12"],["#ff9a3c","#c25e12"],["#b46cf0","#6c2fa8"],["#ff4d6d","#a3132e"]];
-function germSVG(i){
-  const t=i/(TOTAL-1),boss=i===TOTAL-1,[c1,c2]=PAL[Math.min(5,Math.floor(t*6))];
-  const n=6+Math.round(t*8),sl=4+t*4;
-  let sp="";for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=30+(22+sl)*Math.cos(a),y=30+(22+sl)*Math.sin(a),x1=30+20*Math.cos(a-.25),y1=30+20*Math.sin(a-.25),x2=30+20*Math.cos(a+.25),y2=30+20*Math.sin(a+.25);
-    sp+=t<.35?`<circle cx="${x}" cy="${y}" r="${3+t*4}"/>`:`<path d="M${x1} ${y1}L${x} ${y}L${x2} ${y2}Z"/>`}
-  const brow=2+t*7, pupil=2+t*1.2;
-  let mouth;
-  if(t<.2) mouth=`<path d="M24 39 Q30 35 36 39" stroke="#1b2a12" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
-  else if(t<.5) mouth=`<path d="M22 40 Q30 34 38 40Z" fill="#5a1020"/><path d="M26 38.4l1.5 2.4 1.5-2.4M31 37.6l1.5 2.4 1.5-2.4" fill="#fff"/>`;
-  else mouth=`<path d="M19 37 Q30 49 41 37Z" fill="#5a1020"/><path d="M20.5 37.6l2 3 2-2.6 2 3.2 2-3.2 2 3.2 2-3.2 2 2.6 2-3 2 .4" fill="#fff"/>`;
-  const horns=t>=.7?`<path d="M18 14 L13 2 L24 11Z M42 14 L47 2 L36 11Z" fill="${c2}" stroke="#2a1030" stroke-width="1.5"/>`:"";
-  const crown=boss?`<path d="M17 8 L20 -4 L26 4 L30 -7 L34 4 L40 -4 L43 8Z" fill="#ffd23f" stroke="#b8860b" stroke-width="1.5"/><circle cx="30" cy="1" r="2" fill="#e63946"/>`:"";
-  const spots=t>=.35?`<circle cx="20" cy="44" r="2.5" fill="${c2}" opacity=".7"/><circle cx="41" cy="45" r="2" fill="${c2}" opacity=".7"/><circle cx="44" cy="20" r="1.8" fill="${c2}" opacity=".7"/>`:"";
-  return `<svg viewBox="0 0 60 60"><g fill="${c2}">${sp}</g>${horns}<circle cx="30" cy="30" r="21" fill="${c1}" stroke="${c2}" stroke-width="3"/>${spots}
-  <circle cx="23" cy="26" r="5" fill="${t>=.85?'#fff3a0':'#fff'}"/><circle cx="37" cy="26" r="5" fill="${t>=.85?'#fff3a0':'#fff'}"/>
-  <circle cx="24" cy="27" r="${pupil}"/><circle cx="36" cy="27" r="${pupil}"/>
-  <path d="M15 ${19-brow/3} L28 ${19+brow/2} M45 ${19-brow/3} L32 ${19+brow/2}" stroke="#1b2a12" stroke-width="${2.5+t*1.5}" stroke-linecap="round"/>
-  ${mouth}${crown}</svg>`}
+// ===================== 10 ВИДОВ МОНСТРОВ × 10 УРОВНЕЙ СТРАШНОСТИ =====================
+const KINDS=[
+  {name:"Колючки",h:110},{name:"Бациллы",h:190},{name:"Шишковирусы",h:275},{name:"Слизни",h:75},{name:"Червячки",h:330},
+  {name:"Звездуны",h:42},{name:"Кубики",h:160},{name:"Осьминожки",h:300},{name:"Чихучи",h:235,s:.4},{name:"Глазастики",h:15}];
+let curKind=0,selKind=-1;
+try{const v=localStorage.getItem("kind");if(v!==null&&v!=="")selKind=+v}catch(e){}
+function pickKind(){curKind=selKind>=0?selKind:Math.floor(Math.random()*KINDS.length);return curKind}
+const lvlOf=n=>Math.max(1,Math.min(10,Math.ceil(n*10/TOTAL))); // 20 раундов -> уровни 1..10 (по два монстра на уровень)
+function cols(k,l,v){
+  const h=(KINDS[k].h+(v?16:0)+l*2)%360,s=(52+l*4)*(KINDS[k].s||1),L=66-l*2.4;
+  return {f:`hsl(${h},${s}%,${L}%)`,d:`hsl(${h},${Math.min(95,s+8)}%,${L-26}%)`,li:`hsl(${h},${s}%,${Math.min(88,L+16)}%)`};
+}
+// лицо в своей системе координат: глаза на y=0, рот ниже
+function face(l,c,one){
+  const eyeC=l>=9?"#fff3a0":"#fff";let o="";
+  const eyes=one?[[0,11]]:[[-9,6.5],[9,6.5]];
+  for(const[ex,r]of eyes){
+    o+=`<circle cx="${ex}" cy="0" r="${r}" fill="${eyeC}" stroke="#1b1b2a" stroke-width="1.5"/>`;
+    const pr=(one?5:3)+l*.22,px=one?0:(ex<0?1:-1);
+    o+=`<circle cx="${ex+px}" cy="1.2" r="${pr}" fill="#111"/>`;
+    if(l<=4)o+=`<circle cx="${ex-1.6}" cy="-1.8" r="${one?2.4:1.4}" fill="#fff"/>`;
+    if(l>=7)o+=`<path d="M${ex-r} -0.5 A${r} ${r} 0 0 1 ${ex+r} -0.5Z" fill="${c.d}" opacity=".9"/>`;
+  }
+  const by=one?-14:-10,bw=one?14:7;
+  if(l<=2)o+=one?`<path d="M-10 ${by-2} Q0 ${by-6} 10 ${by-2}" stroke="#1b1b2a" stroke-width="2" fill="none" stroke-linecap="round"/>`
+                :`<path d="M-15 ${by} Q-9 ${by-4} -4 ${by-1} M15 ${by} Q9 ${by-4} 4 ${by-1}" stroke="#1b1b2a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  else{const b=(l-2)*1.15,w=1.8+l*.25;
+    o+=one?`<path d="M-${bw} ${by-b/2} L0 ${by+b/2} L${bw} ${by-b/2}" stroke="#1b1b2a" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+          :`<path d="M-16 ${by-b/2} L-3 ${by+b/2} M16 ${by-b/2} L3 ${by+b/2}" stroke="#1b1b2a" stroke-width="${w}" stroke-linecap="round"/>`;}
+  const my=one?17:13;
+  if(l<=2)o+=`<path d="M-7 ${my-1} Q0 ${my+5} 7 ${my-1}" stroke="#1b1b2a" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  else if(l<=4)o+=`<path d="M-7 ${my+2} Q0 ${my-3} 7 ${my+2}" stroke="#1b1b2a" stroke-width="2.2" fill="none" stroke-linecap="round"/>`+(l===4?`<path d="M-1 ${my-.6} l1.5 3 1.5-3Z" fill="#fff"/>`:"");
+  else if(l<=6)o+=`<path d="M-9 ${my-2} Q0 ${my+9} 9 ${my-2}Z" fill="#5a1020" stroke="#1b1b2a" stroke-width="1.4"/><path d="M-5 ${my-1.2}l1.6 3 1.6-3ZM2 ${my-1.2}l1.6 3 1.6-3Z" fill="#fff"/>`;
+  else if(l<=8)o+=`<path d="M-13 ${my-3} Q0 ${my+13} 13 ${my-3}Z" fill="#5a1020" stroke="#1b1b2a" stroke-width="1.4"/><path d="M-12 ${my-2.5}l2 3.5 2-3 2 3.8 2-3.8 2 3.8 2-3.8 2 3.8 2-3 2 3.5 2-3.5Z" fill="#fff"/>`;
+  else o+=`<path d="M-15 ${my-4} Q0 ${my+16} 15 ${my-4}Z" fill="#5a1020" stroke="#1b1b2a" stroke-width="1.4"/><ellipse cx="0" cy="${my+5}" rx="5" ry="3" fill="#ff6b81"/><path d="M-11 ${my-3}l2.5 7 2.5-6.5ZM8.5 ${my-3}l2.5 6.5 2.5-7ZM-4 ${my-3}l2 4 2-4 2 4 2-4Z" fill="#fff"/><path d="M-7 ${my+7}l2-4 2 4ZM3 ${my+7}l2-4 2 4Z" fill="#fff"/>`;
+  return o;
+}
+const P=(a,r,cx=50,cy=55)=>[(cx+r*Math.cos(a)).toFixed(1),(cy+r*Math.sin(a)).toFixed(1)];
+// тело: [svg, лицо x, лицо y, масштаб лица, верх головы y, один глаз?]
+const BODY=[
+  (l,c)=>{let s="";const n=6+l;for(let j=0;j<n;j++){const a=j/n*Math.PI*2-Math.PI/2,[x1,y1]=P(a-.2,27),[x,y]=P(a,33+l*.9),[x2,y2]=P(a+.2,27);s+=`<path d="M${x1} ${y1}L${x} ${y}L${x2} ${y2}Z" fill="${c.d}"/>`}
+    return [s+`<circle cx="50" cy="55" r="30" fill="${c.f}" stroke="${c.d}" stroke-width="3"/><circle cx="38" cy="42" r="6" fill="${c.li}" opacity=".7"/>`,50,52,1.15,25]},
+  (l,c)=>{let s="";const n=2+Math.floor(l/3);for(let j=0;j<n;j++){const x=50+(j-(n-1)/2)*9;s+=`<path d="M${x} 88 q-6 6 0 11 t0 11" stroke="${c.d}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`}
+    for(let j=0;j<Math.floor(l/2);j++){const a=j*2.4;s+=`<circle cx="${50+Math.cos(a)*10}" cy="${74+Math.sin(a)*6}" r="2" fill="${c.d}" opacity=".5"/>`}
+    return [`<rect x="23" y="18" width="54" height="74" rx="27" fill="${c.f}" stroke="${c.d}" stroke-width="3"/>`+s+`<rect x="31" y="24" width="10" height="26" rx="5" fill="${c.li}" opacity=".7"/>`,50,46,1.05,18]},
+  (l,c)=>{let s="";const n=8+Math.floor(l/2);for(let j=0;j<n;j++){const a=j/n*Math.PI*2-Math.PI/2,[x1,y1]=P(a,25),[x,y]=P(a,37+l*.4);s+=`<line x1="${x1}" y1="${y1}" x2="${x}" y2="${y}" stroke="${c.d}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${3.2+l*.15}" fill="${l>=6?c.d:c.li}" stroke="${c.d}" stroke-width="1.5"/>`}
+    return [s+`<circle cx="50" cy="55" r="27" fill="${c.f}" stroke="${c.d}" stroke-width="3"/>`,50,53,1,18]},
+  (l,c)=>{let s="";const n=1+Math.floor(l/2);for(let j=0;j<n;j++){const x=26+j*(48/Math.max(1,n-1||1));s+=`<path d="M${x-4} 86 Q${x} ${95+l*.8+(j%2)*4} ${x+4} 86Z" fill="${c.f}" stroke="${c.d}" stroke-width="2"/>`}
+    return [s+`<path d="M16 72 Q12 30 50 26 Q88 30 84 72 Q84 90 50 89 Q16 90 16 72Z" fill="${c.f}" stroke="${c.d}" stroke-width="3"/><ellipse cx="34" cy="42" rx="7" ry="4" fill="${c.li}" opacity=".7"/>`,50,56,1.05,26]},
+  (l,c)=>{let s="";const n=2+Math.floor(l/4);for(let j=n;j>=1;j--){const x=50-j*13,y=62+j*9,r=14-j*1.5;s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${j%2?c.f:c.li}" stroke="${c.d}" stroke-width="2.5"/>`}
+    const ant=l<7?`<path d="M54 26 Q50 12 44 10M68 26 Q72 12 78 10" stroke="${c.d}" stroke-width="2.5" fill="none"/><circle cx="44" cy="10" r="3.5" fill="${c.d}"/><circle cx="78" cy="10" r="3.5" fill="${c.d}"/>`:"";
+    return [s+ant+`<circle cx="60" cy="50" r="26" fill="${c.f}" stroke="${c.d}" stroke-width="3"/>`,60,48,.95,24]},
+  (l,c)=>{const p=5+Math.floor(l/3),R=40+l*.6,r=23;let d="";for(let j=0;j<p*2;j++){const a=j/(p*2)*Math.PI*2-Math.PI/2,[x,y]=P(a,j%2?r:R);d+=(j?"L":"M")+x+" "+y}
+    return [`<path d="${d}Z" fill="${c.f}" stroke="${c.d}" stroke-width="3.5" stroke-linejoin="round"/>`,50,55,.9,55-R]},
+  (l,c)=>{let s=`<rect x="20" y="24" width="60" height="64" rx="${Math.max(2,15-l*1.4)}" fill="${c.f}" stroke="${c.d}" stroke-width="3"/><rect x="26" y="30" width="16" height="8" rx="4" fill="${c.li}" opacity=".7"/>`;
+    if(l>=4)s+=`<rect x="13" y="52" width="8" height="10" rx="2" fill="#9aa6b2" stroke="#4b5563" stroke-width="1.5"/><rect x="79" y="52" width="8" height="10" rx="2" fill="#9aa6b2" stroke="#4b5563" stroke-width="1.5"/>`;
+    if(l>=6)s+=`<path d="M58 30 L74 36M61 29l-1 4M66 31l-1 4M71 33l-1 4" stroke="#1b1b2a" stroke-width="1.6"/>`;
+    return [s,50,54,1.05,24]},
+  (l,c)=>{let s="";const n=4+Math.floor(l/2);for(let j=0;j<n;j++){const x=24+j*(52/(n-1)),dir=j%2?1:-1;s+=`<path d="M${x} 56 q${dir*7} 13 0 23 q${-dir*6} 8 ${dir*2} 14" stroke="${c.d}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M${x} 56 q${dir*7} 13 0 23 q${-dir*6} 8 ${dir*2} 14" stroke="${c.f}" stroke-width="5" fill="none" stroke-linecap="round"/>`}
+    return [s+`<path d="M18 62 Q16 20 50 20 Q84 20 82 62 Q50 70 18 62Z" fill="${c.f}" stroke="${c.d}" stroke-width="3"/><ellipse cx="36" cy="34" rx="7" ry="4" fill="${c.li}" opacity=".7"/>`,50,44,1,20]},
+  (l,c)=>{const C=[[30,60,17],[50,46,22],[71,57,17],[50,68,19],[40,52,16],[62,50,16]];
+    let s=C.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r+2.5}" fill="${c.d}"/>`).join("")+C.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c.f}"/>`).join("");
+    const drops=Math.floor(l/2);for(let j=0;j<drops;j++){const x=28+j*11;s=`<path d="M${x} ${90+(j%2)*5} q-3 5 0 7 q3-2 0-7Z" fill="#7fd0ff" stroke="#2a8fd6" stroke-width="1"/>`+s}
+    if(l>=8)s=`<path d="M64 82 L58 96 L66 95 L60 108" stroke="#ffd23f" stroke-width="4" fill="none" stroke-linejoin="round"/>`+s;
+    return [s,50,57,1,24]},
+  (l,c)=>{const ant=`<path d="M40 24 Q34 8 28 6M60 24 Q66 8 72 6" stroke="${c.d}" stroke-width="2.5" fill="none"/><circle cx="28" cy="6" r="${3.5+l*.2}" fill="${l>=6?"#ff4d6d":c.d}"/><circle cx="72" cy="6" r="${3.5+l*.2}" fill="${l>=6?"#ff4d6d":c.d}"/>`;
+    return [ant+`<ellipse cx="50" cy="56" rx="28" ry="35" fill="${c.f}" stroke="${c.d}" stroke-width="3"/><ellipse cx="38" cy="36" rx="6" ry="4" fill="${c.li}" opacity=".7"/>`,50,48,1.1,21,true]}
+];
+// n — номер (рисуется значком), v — вариант (зеркальный и чуть другого цвета)
+function monsterSVG(k,l,v,n){
+  const c=cols(k,l,v),[body,fx,fy,fs,top,one]=BODY[k](l,c);
+  let extra="";
+  if(l>=7){const hl=7+(l-7)*3;extra+=`<path d="M${fx-17} ${top+6} L${fx-22} ${top-hl} L${fx-8} ${top+2}Z M${fx+17} ${top+6} L${fx+22} ${top-hl} L${fx+8} ${top+2}Z" fill="${c.d}" stroke="#2a1030" stroke-width="1.5" stroke-linejoin="round"/>`}
+  if(l>=10)extra+=`<path d="M${fx-14} ${top-4} L${fx-12} ${top-17} L${fx-5} ${top-9} L${fx} ${top-20} L${fx+5} ${top-9} L${fx+12} ${top-17} L${fx+14} ${top-4}Z" fill="#ffd23f" stroke="#b8860b" stroke-width="1.5"/><circle cx="${fx}" cy="${top-9}" r="2" fill="#e63946"/>`;
+  const fc=`<g transform="translate(${fx} ${fy}) scale(${fs})">${face(l,c,one)}</g>`;
+  const inner=v?`<g transform="translate(100 0) scale(-1 1)">${extra}${body}</g><g transform="translate(${100-fx*2} 0)">${fc}</g>`:extra+body+fc;
+  const badge=n?`<circle cx="82" cy="86" r="17" fill="#fff" stroke="${c.d}" stroke-width="3"/><text x="82" y="93" text-anchor="middle" font-size="${n>9?19:22}" font-weight="900" font-family="Arial Black,system-ui,sans-serif" fill="${c.d}">${n}</text>`:"";
+  return `<svg viewBox="0 0 100 106" overflow="visible">${inner}${badge}</svg>`;
+}
 
 function buildGerms(){
   stage.querySelectorAll(".germ").forEach(g=>g.remove());germs=[];
@@ -228,7 +305,7 @@ function buildGerms(){
     g.style.left=(50+r*Math.cos(a))+"%";g.style.top=(50+r*Math.sin(a))+"%";
     g.style.animationDelay=(Math.random()*1.5)+"s";
     g.style.animationDuration=(1.6-t*.8)+"s";
-    g.innerHTML=germSVG(i)+`<span class="n">${i+1}</span>`;
+    g.innerHTML=monsterSVG(curKind,lvlOf(i+1),i%2,i+1);
     stage.appendChild(g);germs.push(g);
   }
 }
@@ -261,7 +338,7 @@ function setPrompt(){
 
 function start(){
   if(playing)return;
-  playing=true;count=0;lastCount=performance.now();buildGerms();update();
+  playing=true;count=0;lastCount=performance.now();pickKind();buildGerms();update();
   $("startBtn").style.display="none";$("nextBtn").style.display="";$("backBtn").style.display="";
   $("mouth").setAttribute("ry","16");$("smile").setAttribute("opacity","0");
   sound(400,900,.3);setPrompt();
@@ -288,7 +365,8 @@ function back(){
   update();setPrompt();
 }
 
-function update(){$("fill").style.width=(count/TOTAL*100)+"%";$("count").textContent=count+" / "+TOTAL}
+function update(){$("fill").style.width=(count/TOTAL*100)+"%";$("count").textContent=count+" / "+TOTAL;
+  germs.forEach((g,i)=>{g.classList.toggle("cur",i===count);g.classList.toggle("fog",i>count)})}
 
 function win(){
   playing=false;
@@ -302,7 +380,7 @@ function win(){
   say("Ура! Двадцать! Ты победил всех микробов! Ты настоящий герой!");
 }
 
-function again(){$("win").classList.remove("show");$("startBtn").style.display="";buildGerms();count=0;update();setPrompt();$("mouth").setAttribute("ry","10")}
+function again(){$("win").classList.remove("show");$("startBtn").style.display="";pickKind();buildGerms();count=0;update();setPrompt();$("mouth").setAttribute("ry","10")}
 
 // ---- громкость микрофона ----
 // floor — фоновый шум, громкий крик = floor + чувствительность (дБ)
@@ -356,7 +434,7 @@ $("nextBtn").onclick=step;
 $("backBtn").onclick=back;
 $("againBtn").onclick=()=>{if(mode===1)again();else{$("win").classList.remove("show");start2()}};
 $("menuBtn").onclick=()=>{$("win").classList.remove("show");showMenu()};
-buildGerms();update();
+pickKind();buildGerms();update();
 
 // ===================== МЕНЮ =====================
 function showMenu(){
@@ -385,7 +463,7 @@ function reset2(){
   $("start2").style.display="";$("skip").style.display="none";
   cue.innerHTML='Нажми <b>«СТАРТ»</b>';
 }
-function start2(){reset2();$("start2").style.display="none";sound(400,900,.3);round()}
+function start2(){reset2();pickKind();$("start2").style.display="none";sound(400,900,.3);round()}
 
 // 1) пьём воду
 function round(){
@@ -424,41 +502,18 @@ function spit(){
 }
 
 // 4) появляется микроб-цифра — его надо поймать пальцем
-function numGermSVG(n){
-  const t=(n-1)/(TOTAL-1),boss=n===TOTAL,[c1,c2c]=PAL[Math.min(5,Math.floor(t*6))];
-  const txt=String(n),w=txt.length*64+34,cx=w/2;
-  let top="";
-  if(t<.35){for(let j=0;j<4;j++){const x=22+(w-44)*j/3,ex=x+(j-1.5)*5;top+=`<line x1="${x}" y1="26" x2="${ex}" y2="6" stroke="${c2c}" stroke-width="3"/><circle cx="${ex}" cy="5" r="4.5" fill="${c2c}"/>`}}
-  else{const k=4+Math.round(t*6);for(let j=0;j<k;j++){const x=14+(w-28)*j/(k-1);top+=`<path d="M${x-7} 26 L${x} ${10-t*10} L${x+7} 26Z" fill="${c2c}"/>`}}
-  const horns=t>=.7?`<path d="M${cx-30} 24 L${cx-40} -6 L${cx-18} 18Z M${cx+30} 24 L${cx+40} -6 L${cx+18} 18Z" fill="${c2c}" stroke="#2a1030" stroke-width="2"/>`:"";
-  const crown=boss?`<path d="M${cx-26} 8 L${cx-22} -14 L${cx-10} -2 L${cx} -18 L${cx+10} -2 L${cx+22} -14 L${cx+26} 8Z" fill="#ffd23f" stroke="#b8860b" stroke-width="2"/>`:"";
-  const brow=t*10,eye=t>=.85?"#fff3a0":"#fff",pr=4+t*1.5;
-  let mouth;
-  if(t<.2)mouth=`<path d="M${cx-10} 84 Q${cx} 77 ${cx+10} 84" stroke="#1b2a12" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-  else if(t<.5)mouth=`<path d="M${cx-14} 86 Q${cx} 74 ${cx+14} 86Z" fill="#5a1020" stroke="#1b2a12" stroke-width="2"/><path d="M${cx-7} 83l2.5 4 2.5-4M${cx+2} 82l2.5 4 2.5-4" fill="#fff"/>`;
-  else mouth=`<path d="M${cx-20} 80 Q${cx} 100 ${cx+20} 80Z" fill="#5a1020" stroke="#1b2a12" stroke-width="2"/><path d="M${cx-18} 81l3.5 5 3.5-4.5 3.5 5.5 3.5-5.5 3.5 5.5 3.5-5.5 3.5 5.5 3.5-4.5 3.5 4.5" fill="#fff"/>`;
-  return `<svg viewBox="0 -24 ${w} 160">
-  ${horns}${top}${crown}
-  <ellipse cx="${cx-20}" cy="126" rx="13" ry="6" fill="${c2c}"/><ellipse cx="${cx+20}" cy="126" rx="13" ry="6" fill="${c2c}"/>
-  <text x="${cx}" y="120" text-anchor="middle" font-size="128" font-weight="900" font-family="Arial Black,Rubik,system-ui,sans-serif" fill="${c1}" stroke="${c2c}" stroke-width="8" paint-order="stroke" stroke-linejoin="round">${txt}</text>
-  <circle cx="${cx-14}" cy="56" r="10" fill="${eye}" stroke="#1b2a12" stroke-width="2"/><circle cx="${cx+14}" cy="56" r="10" fill="${eye}" stroke="#1b2a12" stroke-width="2"/>
-  <circle cx="${cx-13}" cy="58" r="${pr}" fill="#111"/><circle cx="${cx+13}" cy="58" r="${pr}" fill="#111"/>
-  <path d="M${cx-28} ${40-brow/3} L${cx-6} ${42+brow/2} M${cx+28} ${40-brow/3} L${cx+6} ${42+brow/2}" stroke="#1b2a12" stroke-width="${4+t*2}" stroke-linecap="round"/>
-  ${mouth}</svg>`;
-}
-
 function spawn(){
   $("skip").style.display="none";scene.className="hide";
   const n=c2+1,t=(n-1)/(TOTAL-1),txt=String(n);
   const f=field.getBoundingClientRect();
   gh=Math.min(f.height*.32,170)*(n===TOTAL?1.25:1);
-  gw=gh*(txt.length*64+34)/160;
-  ng.innerHTML=numGermSVG(n);ng.style.width=gw+"px";ng.style.height=gh+"px";
+  gw=gh;
+  ng.innerHTML=monsterSVG(curKind,lvlOf(n),n%2?0:1,n);ng.style.width=gw+"px";ng.style.height=gh+"px";
   ng.classList.remove("dead");ng.style.display="";
   gx=Math.random()*Math.max(1,f.width-gw);gy=70+Math.random()*Math.max(1,f.height-gh-80);
   const sp=55+t*150,a=Math.random()*Math.PI*2;vx=Math.cos(a)*sp;vy=Math.sin(a)*sp;
-  cue.innerHTML=`Лови микроба <b>${n}</b>! Нажми на него!`;
-  say("Микроб "+WORDS[n].toLowerCase()+"! Лови его!");
+  cue.innerHTML=`Лови монстра <b>${n}</b>! Нажми на него!`;
+  say("Монстр "+WORDS[n].toLowerCase()+"! Лови его!");
   alive=true;lastT=performance.now();raf=requestAnimationFrame(move);
 }
 function move(ts){
@@ -500,6 +555,17 @@ function win2(){
   say("Ура! Двадцать! Ты поймал всех микробов! Ты настоящий герой!");
 }
 $("start2").onclick=start2;
+function galLabel(){
+  $("galName").textContent=selKind>=0?KINDS[selKind].name:"разные";
+  $("galIc").innerHTML=monsterSVG(selKind>=0?selKind:0,3,0);const sv=$("galIc").firstChild;sv.style.width="56px";sv.style.height="56px";
+  $("galRand").classList.toggle("sel",selKind<0);
+  document.querySelectorAll(".krow[data-k]").forEach(r=>r.classList.toggle("sel",+r.dataset.k===selKind));
+}
+$("galList").innerHTML=KINDS.map((K,k)=>`<button class="krow" data-k="${k}"><b>${K.name}</b><div class="ms">${[1,2,3,4,5,6,7,8,9,10].map(l=>monsterSVG(k,l,0)).join("")}</div></button>`).join("");
+document.querySelectorAll(".krow").forEach(r=>r.onclick=()=>{selKind=r.dataset.k===undefined?-1:+r.dataset.k;try{localStorage.setItem("kind",selKind)}catch(e){}galLabel()});
+$("galBtn").onclick=()=>$("gal").classList.add("on");
+$("galClose").onclick=()=>$("gal").classList.remove("on");
+galLabel();
 $("skip").onclick=()=>{stop2();spawn()};
 
 }
